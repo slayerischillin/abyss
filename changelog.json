@@ -1,6 +1,18 @@
 {
  "versions": [
   {
+   "version": 151,
+   "title": "Patch Note #15",
+   "date": "Nov 28, 2026",
+   "changes": [
+    "Wrapped is rebuilt: full screen, a moving background that takes on each song's cover, animations on every slide, and confetti at the end",
+    "Every Wrapped button works now, and it animates even with Performance mode on",
+    "Wrapped controls: tap or use the arrows to move, hold to pause, plus a pause button, Watch again and Save image",
+    "The Friends panel is redesigned in the liquid glass style, with live listening bars, a sliding tab switcher and a new Jam screen",
+    "Jams work before the Friends setup is done"
+   ]
+  },
+  {
    "version": 150,
    "title": "Patch Note #14",
    "date": "Nov 28, 2026",
