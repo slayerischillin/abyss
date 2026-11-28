@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="152">
+<meta name="abyss-version" content="153">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4510,28 +4510,47 @@ const _rl=renderList;renderList=function(){_rl.apply(this,arguments);try{let w=$
 setInterval(()=>{if(radio&&queue!==radio.queue)radio=null},2000);
 window.abyssHome={stations,dailyMixes,startStation,smart:()=>smart,topEras};
 })();
-/* ================= v150: Abyss Wrapped (your year in listening) ================= */
+/* ================= v150: Abyss Wrapped, every month (plus the whole year) ================= */
 (()=>{
 const YEAR=new Date().getFullYear();
-/* ---- listening time is counted from now on (by day, hour and era); older plays are estimated from song lengths ---- */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const mKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const mName=k=>MONTHS[+k.slice(5,7)-1];
+/* ---- listening is counted per month: time (by hour and day) and plays per song (a play = 30+ seconds of it) ---- */
 let L=store.get('listen',null);if(!L||L.year!==YEAR)L={year:YEAR,total:0,hours:Array(24).fill(0),days:{},eras:{},songs:{},since:Date.now()};
-let lastT=null,dirty=0;
+let M=store.get('listenM',{});
+const bucket=k=>M[k]||(M[k]={total:0,hours:Array(24).fill(0),days:{},songs:{}});
+let lastT=null,dirty=0,inst={key:'',s:0,counted:false};
 audio.addEventListener('timeupdate',()=>{const t=cur();if(!t||audio.paused){lastT=audio.currentTime;return}const now=audio.currentTime,d=lastT==null?0:now-lastT;lastT=now;
-  if(!(d>0&&d<2.5))return;if(new Date().getFullYear()!==L.year)L={year:new Date().getFullYear(),total:0,hours:Array(24).fill(0),days:{},eras:{},songs:{},since:Date.now()};
-  L.total+=d;L.hours[new Date().getHours()]+=d;const day=new Date().toISOString().slice(0,10);L.days[day]=(L.days[day]||0)+d;
+  if(!(d>0&&d<2.5))return;const dt=new Date();if(dt.getFullYear()!==L.year)L={year:dt.getFullYear(),total:0,hours:Array(24).fill(0),days:{},eras:{},songs:{},since:Date.now()};
+  L.total+=d;L.hours[dt.getHours()]+=d;const day=dt.toISOString().slice(0,10);L.days[day]=(L.days[day]||0)+d;
   const e=(t.raw.era&&t.raw.era.name)||t.raw.album||'';if(e)L.eras[e]=(L.eras[e]||0)+d;const id=String(t.id);L.songs[id]=(L.songs[id]||0)+d;
-  if(++dirty>20){dirty=0;store.set('listen',L)}});
-addEventListener('beforeunload',()=>store.set('listen',L));
+  const b=bucket(mKey(dt));b.total+=d;b.hours[dt.getHours()]+=d;b.days[day]=(b.days[day]||0)+d;
+  const so=b.songs[id]||(b.songs[id]={n:0,s:0,raw:null});so.s+=d;
+  if(inst.key!==id){inst={key:id,s:0,counted:false}}inst.s+=d;
+  if(!inst.counted&&inst.s>=30){inst.counted=true;so.n++;try{so.raw=JSON.parse(JSON.stringify(t.raw))}catch(x){so.raw=t.raw}}
+  if(++dirty>20){dirty=0;save()}});
+audio.addEventListener('loadstart',()=>{inst={key:'',s:0,counted:false}});
+function save(){const ks=Object.keys(M).sort();while(ks.length>24)delete M[ks.shift()];store.set('listen',L);store.set('listenM',M)}
+addEventListener('beforeunload',save);
 audio.addEventListener('seeking',()=>lastT=null);
 const secs=x=>{const a=String(x||'').split(':').map(Number);return a.length>1&&a.every(n=>!isNaN(n))?a.reduce((s,n)=>s*60+n,0):0};
-
-function stats(){
-  const ps=Object.values(plays).filter(p=>p&&p.raw&&p.n>0&&!(p.raw.unleaked&&!p.raw.uzi));
-  const estimate=ps.reduce((a,p)=>a+p.n*(secs(p.raw.length)||180),0);
-  const minutes=Math.round(Math.max(L.total,estimate)/60);
+const okRaw=r=>r&&!(r.unleaked&&!r.uzi);
+/* which Wrapped: the month that just ended (for the first week of a month), otherwise this month so far */
+function periods(){const now=new Date(),cur=mKey(now),pd=new Date(now.getFullYear(),now.getMonth()-1,1),prev=mKey(pd);
+  const has=k=>M[k]&&Object.values(M[k].songs).some(x=>x.n>0);
+  const ks=new Set(Object.keys(M).filter(has));ks.add(cur);
+  const list=[...ks].sort().reverse().map(k=>({key:k,label:mName(k)+(k.slice(0,4)!==String(now.getFullYear())?' '+k.slice(0,4):''),current:k===cur}));
+  list.push({key:'year',label:'All of '+now.getFullYear()});
+  const def=now.getDate()<=7&&has(prev)?prev:cur;return{list,def}}
+function stats(period){period=period||periods().def;const now=new Date(),isYear=period==='year',b=!isYear&&M[period];
+  let ps,minutes,hours,days,estimated=false;
+  if(!isYear&&b&&Object.values(b.songs).some(x=>x.n>0&&okRaw(x.raw))){ps=Object.values(b.songs).filter(x=>x.n>0&&okRaw(x.raw)).map(x=>({n:x.n,raw:x.raw}));minutes=Math.round(b.total/60);hours=b.hours;days=b.days}
+  else{/* not enough tracked yet: use everything you've played */ps=Object.values(plays).filter(p=>p&&p.n>0&&okRaw(p.raw)).map(p=>({n:p.n,raw:p.raw}));
+    const est=ps.reduce((a,p)=>a+p.n*(secs(p.raw.length)||180),0);minutes=Math.round(Math.max(L.total,est)/60);hours=L.hours;days=L.days;estimated=!isYear||L.total<60}
+  const label=isYear?String(now.getFullYear()):mName(period),sofar=!isYear&&period===mKey(now);
   const top=ps.slice().sort((a,b)=>b.n-a.n).slice(0,5).map(p=>({t:api.toTrack(p.raw),n:p.n}));
   const ew={};ps.forEach(p=>{const e=(p.raw.era&&p.raw.era.name)||p.raw.album||'';if(e)ew[e]=(ew[e]||0)+p.n});
-  Object.entries(L.eras).forEach(([e,s])=>{ew[e]=(ew[e]||0)+s/180});
   const eras=Object.entries(ew).sort((a,b)=>b[1]-a[1]).slice(0,5);
   /* every artist on Abyss counts: Juice WRLD, Lil Uzi Vert, JuiceTheKidd, your own files */
   const aw={};ps.forEach(p=>{const t=api.toTrack(p.raw);const a=artistOf(t)||'Unknown artist';(aw[a]=aw[a]||{n:0,best:null,bn:0}).n+=p.n;if(p.n>aw[a].bn){aw[a].bn=p.n;aw[a].best=t}});
@@ -4540,17 +4559,17 @@ function stats(){
   const ea={};ps.forEach(p=>{const t=api.toTrack(p.raw),a=artistOf(t)||'Unknown artist',e=(p.raw.era&&p.raw.era.name)||p.raw.album||'';if(!e)return;const m=ea[a]=ea[a]||{};m[e]=(m[e]||0)+p.n});
   const erasBy=artists.slice(0,2).filter(a=>ea[a.name]).map(a=>({artist:a.name,eras:Object.entries(ea[a.name]).sort((x,y)=>y[1]-x[1]).slice(0,4)}));
   const unrel=ps.filter(p=>/unreleased|unsurfaced|session/i.test(p.raw.category||'')).reduce((a,p)=>a+p.n,0),all=ps.reduce((a,p)=>a+p.n,0)||1;
-  const h=L.hours,night=[0,1,2,3,4,22,23].reduce((a,i)=>a+h[i],0),tot=h.reduce((a,b)=>a+b,0)||1,peak=h.indexOf(Math.max(...h));
-  const days=Object.keys(L.days).sort();let streak=0,best=0,prev=null;days.forEach(d=>{const t=new Date(d).getTime();streak=prev&&t-prev<=864e5+1e3?streak+1:1;best=Math.max(best,streak);prev=t});
-  let persona;
-  if(night/tot>.35)persona={name:'The Night Owl',line:'Your music comes alive after dark. Most of your listening happens late at night.'};
+  const h=hours,night=[0,1,2,3,4,22,23].reduce((a,i)=>a+h[i],0),tot=h.reduce((a,c)=>a+c,0)||1,peak=h.indexOf(Math.max(...h));
+  const dl=Object.keys(days).sort();let streak=0,best=0,prev=null;dl.forEach(d=>{const t=new Date(d).getTime();streak=prev&&t-prev<=864e5+1e3?streak+1:1;best=Math.max(best,streak);prev=t});
+  const when=isYear?'year':'month';let persona;
+  if(tot>3600&&night/tot>.35)persona={name:'The Night Owl',line:'Your music comes alive after dark. Most of your listening happens late at night.'};
   else if(unrel/all>.5)persona={name:'The Vault Digger',line:'You live in the leaks. More than half your plays are unreleased songs.'};
   else if(artists.length>1&&artists[1].n>=artists[0].n*.25)persona={name:'The Double Threat',line:artists[0].name+' and '+artists[1].name+', back to back. You run both.'};
-  else if(top[0]&&top[0].n/all>.15)persona={name:'The Loyalist',line:'When you find a song you love, you play it on repeat. No shame.'};
+  else if(top[0]&&all>10&&top[0].n/all>.15)persona={name:'The Loyalist',line:'When you find a song you love, you play it on repeat. No shame.'};
   else if(ps.length>150)persona={name:'The Explorer',line:'You played '+ps.length+' different songs. Always hunting for the next one.'};
-  else persona=artists[0]&&artists[0].name!=='Juice WRLD'?{name:'The '+artists[0].name+' Fan',line:artists[0].name+' ran your year, with '+artists[1].name+' right behind.'}:{name:'The 999 Fan',line:artists.length>1?'Juice WRLD first, '+artists[1].name+' right behind. Long live Juice.':'Juice WRLD all day, every day. Long live Juice.'};
-  return{minutes,top,eras,artists,erasBy,songs:ps.length,likes:Object.keys(likes).length,persona,peak,best,unrelPct:Math.round(unrel/all*100),tracked:L.total>60}}
-
+  else if(artists[0]&&artists[0].name!=='Juice WRLD')persona={name:'The '+artists[0].name+' Fan',line:artists[0].name+' ran your '+when+(artists[1]?', with '+artists[1].name+' right behind.':'.')};
+  else persona={name:'The 999 Fan',line:artists[1]?'Juice WRLD first, '+artists[1].name+' right behind. Long live Juice.':'Juice WRLD all day, every day. Long live Juice.'};
+  return{period,label,sofar,isYear,estimated,minutes,top,eras,artists,erasBy,songs:ps.length,likes:Object.keys(likes).length,persona,peak,best,unrelPct:Math.round(unrel/all*100),tracked:!estimated&&tot>60}}
 /* ---- the story: full screen, animated with the Web Animations API (so it still moves in Performance mode) ---- */
 const css=document.createElement('style');css.textContent=`
 #wrp{position:fixed;inset:0;z-index:300;display:none;overflow:hidden;background:#07040d;color:#fff;font-family:Barlow,system-ui,sans-serif;user-select:none}
@@ -4594,6 +4613,7 @@ const css=document.createElement('style');css.textContent=`
 #wrp .wBar small{font:600 14px Barlow,sans-serif;opacity:.75;text-transform:none}
 #wrp .wChips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 #wrp .wChip{padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}#wrp .wChip b{display:block;font:600 30px/1 "Barlow Condensed",sans-serif}#wrp .wChip small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+#wrp .wMonths{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:26px}#wrp .wMo{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 13px Barlow,sans-serif;cursor:pointer;transition:background .2s}#wrp .wMo:hover{background:rgba(255,255,255,.18)}#wrp .wMo.on{background:#fff;color:#0b0a10}#wrp .wMo small{opacity:.6;font-size:11px}
 #wrp .wBtns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 #wrp .wBtn{padding:15px 28px;border-radius:999px;border:0;cursor:pointer;font:700 16px Barlow,sans-serif;color:#0b0a10;background:#fff;box-shadow:0 14px 34px -10px rgba(0,0,0,.6);transition:transform .15s}
 #wrp .wBtn:hover{transform:scale(1.04)}#wrp .wBtn:active{transform:scale(.96)}
@@ -4619,9 +4639,9 @@ const A=(el,kf,o)=>{try{return el.animate(kf,Object.assign({duration:700,easing:
 const PAL=[['#7b2ff7','#f107a3','#00d2ff'],['#ff2e63','#ff9a00','#7b2ff7'],['#00c6ff','#7b2ff7','#f107a3'],['#4776e6','#8e54e9','#ff5fb4'],['#ff512f','#dd2476','#ffb347'],['#f12711','#f5af19','#7b2ff7'],['#11998e','#38ef7d','#7b2ff7'],['#7b2ff7','#f107a3','#ff9a00']];
 let S=null,slides=[],at=0,raf=0,t0=0,paused=false,held=false,blobAnims=[];
 const DUR=7500;
-function build(){S=stats();const s=S,o=[];const hours=Math.round(s.minutes/60);
-  o.push({pal:0,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your year in Abyss</p><h1 class="wH wGrad" data-r="pop" style="font-size:clamp(120px,24vw,320px);line-height:.8">'+YEAR+'</h1><h2 class="wH s" data-r>Wrapped</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">The songs, artists and eras that made your year. Turn it up.</p><div class="wBtns" data-r style="justify-content:center"><button class="wBtn" data-a="next">Let\'s go</button></div></div>'});
-  o.push({pal:1,html:'<div class="wIn"><p class="wK" data-r>This year you spent</p><div class="wNum" data-r="pop" data-count="'+s.minutes+'">0</div><h2 class="wH s" data-r>minutes listening</h2><p class="wP" data-r>That\'s '+(hours>=24?'<b>'+(hours/24).toFixed(1)+' full days</b>':'<b>'+hours+' hours</b>')+' of music'+(s.top[0]?', or about '+Math.max(1,Math.round(s.minutes/3.5)).toLocaleString()+' plays of '+H(titleOf(s.top[0].t)):'')+'.'+(s.tracked?'':' <span style="opacity:.6">(Worked out from your plays. Exact time is tracked from now on.)</span>')+'</p></div>'});
+function build(period){S=stats(period);const s=S,o=[],when=s.isYear?'year':'month',P=periods();const hours=Math.round(s.minutes/60);
+  o.push({pal:0,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your '+(s.isYear?'year':'month')+' in Abyss'+(s.sofar?' · so far':'')+'</p><h1 class="wH wGrad" data-r="pop" style="font-size:'+(s.isYear?'clamp(120px,24vw,320px)':'clamp(84px,15vw,210px)')+';line-height:.82">'+H(s.label)+'</h1><h2 class="wH s" data-r>Wrapped</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">The songs, artists and eras that made your '+when+'. Turn it up.</p><div class="wBtns" data-r style="justify-content:center"><button class="wBtn" data-a="next">Let\'s go</button></div><div class="wMonths" data-r>'+P.list.map(x=>'<button class="wMo'+(x.key===s.period?' on':'')+'" data-a="period" data-p="'+x.key+'">'+H(x.label)+(x.current?' <small>so far</small>':'')+'</button>').join('')+'</div></div>'});
+  o.push({pal:1,html:'<div class="wIn"><p class="wK" data-r>'+(s.isYear?'This year':'In '+H(s.label))+' you spent</p><div class="wNum" data-r="pop" data-count="'+s.minutes+'">0</div><h2 class="wH s" data-r>minutes listening</h2><p class="wP" data-r>That\'s '+(hours>=24?'<b>'+(hours/24).toFixed(1)+' full days</b>':'<b>'+hours+' hours</b>')+' of music'+(s.top[0]?', or about '+Math.max(1,Math.round(s.minutes/3.5)).toLocaleString()+' plays of '+H(titleOf(s.top[0].t)):'')+'.'+(s.estimated?' <span style="opacity:.6">(Worked out from everything you\'ve played. Abyss tracks each month exactly from now on.)</span>':'')+'</p></div>'});
   if(s.top[0])o.push({pal:2,art:art(s.top[0].t),html:'<div class="wIn wCols"><div data-r="pop"><img class="wCov wFloat" alt="" referrerpolicy="no-referrer" src="'+H(art(s.top[0].t))+'"></div><div><p class="wK" data-r>Your #1 song</p><h2 class="wH s" data-r>'+H(titleOf(s.top[0].t))+'</h2><p class="wP" data-r>'+H(artistOf(s.top[0].t))+' · '+H(subOf(s.top[0].t))+'</p><div class="wChips" data-r><div class="wChip"><b data-count="'+s.top[0].n+'">0</b><small>plays</small></div><div class="wChip"><b>'+Math.round(s.top[0].n*(secs(s.top[0].t.raw.length)||180)/60)+'</b><small>minutes</small></div></div></div></div>'});
   if(s.top.length>1)o.push({pal:3,art:art(s.top[0].t),html:'<div class="wIn"><p class="wK" data-r>On repeat</p><h2 class="wH s" data-r>Your top songs</h2><ul class="wList">'+s.top.map((x,i)=>'<li data-r="side"><em>'+(i+1)+'</em><img alt="" referrerpolicy="no-referrer" src="'+H(art(x.t))+'"><div><b>'+H(titleOf(x.t))+'</b><small>'+H(artistOf(x.t))+' · '+x.n+' plays</small></div></li>').join('')+'</ul></div>'});
   if(s.artists.length)o.push({pal:4,art:s.artists[0].t?art(s.artists[0].t):'',html:'<div class="wIn"><p class="wK" data-r>Your top artist'+(s.artists.length>1?'s':'')+'</p><h2 class="wH wGrad" data-r="pop">'+H(s.artists[0].name)+'</h2><ul class="wList">'+s.artists.map((a,i)=>'<li data-r="side"><em>'+(i+1)+'</em>'+(a.t?'<img alt="" referrerpolicy="no-referrer" src="'+H(art(a.t))+'">':'')+'<div><b>'+H(a.name)+'</b><small>'+a.n.toLocaleString()+' plays</small></div></li>').join('')+'</ul></div>'});
@@ -4629,7 +4649,7 @@ function build(){S=stats();const s=S,o=[];const hours=Math.round(s.minutes/60);
     const two=s.erasBy.length>1;o.push({pal:5,html:'<div class="wIn" style="width:min('+(two?1100:760)+'px,100%)"><p class="wK" data-r>Your top era'+(two?'s':'')+'</p><h2 class="wH'+(two?' s':'')+'" data-r="pop">'+(two?H(s.erasBy[0].eras[0][0])+' <span style="opacity:.55">&amp;</span> '+H(s.erasBy[1].eras[0][0]):H(s.erasBy[0].eras[0][0]))+'</h2><div class="wEras'+(two?' two':'')+'">'+s.erasBy.map(bars).join('')+'</div></div>'})}
   o.push({pal:6,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your listening personality</p><h2 class="wH wGrad" data-r="pop">'+H(s.persona.name)+'</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">'+H(s.persona.line)+'</p><div class="wChips" data-r style="justify-content:center"><div class="wChip"><b data-count="'+s.songs+'">0</b><small>songs</small></div><div class="wChip"><b data-count="'+s.likes+'">0</b><small>liked</small></div>'+(s.tracked?'<div class="wChip"><b>'+((s.peak%12)||12)+(s.peak<12?' AM':' PM')+'</b><small>peak hour</small></div>':'')+(s.best>1?'<div class="wChip"><b>'+s.best+'</b><small>day streak</small></div>':'')+'<div class="wChip"><b>'+s.unrelPct+'%</b><small>unreleased</small></div></div></div>'});
   const mos=[...new Set(s.top.map(x=>art(x.t)))].slice(0,4);while(mos.length<4)mos.push(ERA_DEFAULT);
-  o.push({pal:7,summary:true,html:'<div class="wIn"><p class="wK" data-r>That\'s a wrap</p><h2 class="wH s" data-r>Your '+YEAR+' in Abyss</h2><div class="wCard" data-r="pop" style="margin-top:24px"><div class="wMos">'+mos.map(u=>'<img alt="" referrerpolicy="no-referrer" src="'+H(u)+'">').join('')+'</div><div class="wSt"><div><div class="k">Minutes</div><div class="v">'+s.minutes.toLocaleString()+'</div></div><div><div class="k">Top artist</div><div class="v">'+H(s.artists[0]?s.artists[0].name:'-')+'</div></div><div class="full"><div class="k">Top songs</div><ol>'+(s.top.map(x=>'<li>'+H(titleOf(x.t))+'</li>').join('')||'<li>-</li>')+'</ol></div><div><div class="k">Personality</div><div class="v">'+H(s.persona.name)+'</div></div><div><div class="k">Top era'+(s.erasBy&&s.erasBy.length>1?'s':'')+'</div><div class="v">'+(s.erasBy&&s.erasBy.length?s.erasBy.map(g=>H(g.eras[0][0])).join(' · '):H(s.eras[0]?s.eras[0][0]:'-'))+'</div></div></div></div><div class="wBtns" data-r><button class="wBtn" data-a="save">Save image</button><button class="wBtn ghost" data-a="replay">Watch again</button><button class="wBtn ghost" data-a="close">Done</button></div></div>'});
+  o.push({pal:7,summary:true,html:'<div class="wIn"><p class="wK" data-r>That\'s a wrap</p><h2 class="wH s" data-r>Your '+H(s.label)+' in Abyss</h2><div class="wCard" data-r="pop" style="margin-top:24px"><div class="wMos">'+mos.map(u=>'<img alt="" referrerpolicy="no-referrer" src="'+H(u)+'">').join('')+'</div><div class="wSt"><div><div class="k">Minutes</div><div class="v">'+s.minutes.toLocaleString()+'</div></div><div><div class="k">Top artist</div><div class="v">'+H(s.artists[0]?s.artists[0].name:'-')+'</div></div><div class="full"><div class="k">Top songs</div><ol>'+(s.top.map(x=>'<li>'+H(titleOf(x.t))+'</li>').join('')||'<li>-</li>')+'</ol></div><div><div class="k">Personality</div><div class="v">'+H(s.persona.name)+'</div></div><div><div class="k">Top era'+(s.erasBy&&s.erasBy.length>1?'s':'')+'</div><div class="v">'+(s.erasBy&&s.erasBy.length?s.erasBy.map(g=>H(g.eras[0][0])).join(' · '):H(s.eras[0]?s.eras[0][0]:'-'))+'</div></div></div></div><div class="wBtns" data-r><button class="wBtn" data-a="save">Save image</button><button class="wBtn ghost" data-a="replay">Watch again</button><button class="wBtn ghost" data-a="close">Done</button></div></div>'});
   slides=o;const box=root.querySelector('.wSlides');box.innerHTML=o.map(x=>'<section class="wS">'+x.html+'</section>').join('');
   root.querySelector('.wBars').innerHTML=o.map(()=>'<i><b></b></i>').join('');
   box.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.onerror=null;im.src=ERA_DEFAULT})}
@@ -4664,13 +4684,13 @@ function tick(now){if(!root.classList.contains('on'))return;
   if(k>=1&&!paused&&!held&&at<slides.length-1&&at>0)go(at+1);
   raf=requestAnimationFrame(tick)}
 function setPaused(p){paused=p;const b=root.querySelector('[data-a=pause]');b.innerHTML=p?ICON.play:ICON.pause;b.setAttribute('aria-label',p?'Play':'Pause')}
-function open(){build();at=0;setPaused(false);root.classList.add('on');startBlobs();go(0);cancelAnimationFrame(raf);tick.last=0;raf=requestAnimationFrame(tick);
+function open(period){build(typeof period==='string'?period:undefined);at=0;setPaused(false);root.classList.add('on');startBlobs();go(0);cancelAnimationFrame(raf);tick.last=0;raf=requestAnimationFrame(tick);
   A(root,[{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:700});
   if(audio.paused&&S.top[0]){try{queue=S.top.map(x=>x.t);play(0)}catch(e){}}}
 function close(){if(!root.classList.contains('on'))return;const a=A(root,[{opacity:1},{opacity:0}],{duration:350});const fin=()=>{root.classList.remove('on');cancelAnimationFrame(raf);blobAnims.forEach(x=>x&&x.cancel());if(a)a.cancel()};let done=false;const f2=()=>{if(!done){done=true;fin()}};if(a)a.onfinish=f2;setTimeout(f2,420)}
 /* every button works through one handler, above the tap zones */
 root.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();const a=b.dataset.a;
-    if(a==='next')go(at+1);else if(a==='prev')go(at-1);else if(a==='close')close();else if(a==='pause')setPaused(!paused);else if(a==='save')saveImage();else if(a==='replay')go(0);return}
+    if(a==='next')go(at+1);else if(a==='prev')go(at-1);else if(a==='close')close();else if(a==='pause')setPaused(!paused);else if(a==='save')saveImage();else if(a==='replay')go(0);else if(a==='period'){build(b.dataset.p);at=0;go(0)}return}
   if(e.target.closest('.wTap.l'))go(at-1);else if(e.target.closest('.wTap.r'))go(at+1)});
 root.querySelectorAll('.wTap').forEach(t=>{t.addEventListener('pointerdown',()=>{held=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>t.addEventListener(ev,()=>held=false))});
 addEventListener('keydown',e=>{if(root.classList.contains('on')){const k=e.key;
@@ -4682,17 +4702,17 @@ async function saveImage(){const s=S,c=document.createElement('canvas');c.width=
   const paint=()=>{const gr=g.createLinearGradient(0,0,1080,1920);gr.addColorStop(0,'#7b2ff7');gr.addColorStop(.55,'#f107a3');gr.addColorStop(1,'#ff9a00');g.fillStyle=gr;g.fillRect(0,0,1080,1920)};paint();
   const load=u=>new Promise(r=>{if(!u)return r(null);const i=new Image();i.crossOrigin='anonymous';i.referrerPolicy='no-referrer';i.onload=()=>r(i);i.onerror=()=>r(null);setTimeout(()=>r(null),6000);i.src=u});
   const imgs=await Promise.all(s.top.slice(0,4).map(x=>load(art(x.t))));
-  const text=()=>{g.fillStyle='#fff';g.font='600 120px "Barlow Condensed",sans-serif';g.fillText('MY '+YEAR,80,190);g.fillText('ABYSS WRAPPED',80,310);
+  const text=()=>{g.fillStyle='#fff';g.font='600 120px "Barlow Condensed",sans-serif';g.fillText(('MY '+S.label).toUpperCase(),80,190);g.fillText('ABYSS WRAPPED',80,310);
     g.font='700 40px Barlow,system-ui,sans-serif';g.fillText('TOP SONGS',80,1330);g.font='800 54px Barlow,system-ui,sans-serif';
     s.top.slice(0,5).forEach((x,i)=>{const t=(i+1)+'. '+titleOf(x.t);g.fillText(t.length>28?t.slice(0,27)+'…':t,80,1405+i*72)});
     g.font='700 40px Barlow,system-ui,sans-serif';g.fillText('MINUTES',80,1790);g.fillText('TOP ARTIST',600,1790);g.font='800 66px Barlow,system-ui,sans-serif';g.fillText(s.minutes.toLocaleString(),80,1862);g.fillText((s.artists[0]?s.artists[0].name:'-').slice(0,14),600,1862)};
   const tiles=withArt=>{for(let i=0;i<4;i++){const x=80+(i%2)*460,y=380+Math.floor(i/2)*460;if(withArt&&imgs[i]){try{g.drawImage(imgs[i],x,y,460,460)}catch(e){}}else{g.fillStyle='rgba(0,0,0,'+(.12+i*.05)+')';g.fillRect(x,y,460,460)}}};
   tiles(true);text();let url;try{url=c.toDataURL('image/png')}catch(e){paint();tiles(false);text();try{url=c.toDataURL('image/png')}catch(x){toast('Could not make the picture');return}}
-  const a=document.createElement('a');a.href=url;a.download='Abyss-Wrapped-'+YEAR+'.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('Saved your Wrapped picture')}
+  const a=document.createElement('a');a.href=url;a.download='Abyss-Wrapped-'+(S.isYear?S.label:S.label+'-'+String(S.period).slice(0,4))+'.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('Saved your Wrapped picture')}
 window.abyssWrapped={open,close,stats};
 /* a Wrapped card at the top of Home */
 const _rl=renderList;renderList=function(){_rl.apply(this,arguments);try{const w=$('#mShelves');if(!w||w.querySelector('.wHome'))return;const hi=w.querySelector('.hmHello');
-  const b=document.createElement('button');b.className='wHome';b.innerHTML='<span>Your '+YEAR+' Wrapped</span><small>Your year in Abyss is ready · press W</small>';b.onclick=open;
+  const b=document.createElement('button');b.className='wHome';const pd=periods(),lab=stats(pd.def).label,sofar=pd.def===mKey(new Date());b.innerHTML='<span>Your '+H(lab)+' Wrapped</span><small>'+(sofar?'Your month so far':'Your '+H(lab)+' in Abyss is ready')+' · press W · new every month</small>';b.onclick=()=>open();
   if(hi)hi.insertAdjacentElement('afterend',b);else w.insertBefore(b,w.firstChild)}catch(e){}};
 const c2=document.createElement('style');c2.textContent='.wHome{display:block;width:100%;text-align:left;border:0;cursor:pointer;margin:0 0 14px;padding:16px 18px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#7b2ff7,#f107a3 60%,#ff9a00);background-size:200% 100%;animation:wSh 6s ease-in-out infinite;box-shadow:0 14px 30px -14px rgba(241,7,163,.7)}.wHome span{display:block;font:600 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em}.wHome small{display:block;margin-top:4px;opacity:.85;font-size:12.5px}.wHome:hover{filter:brightness(1.08)}@keyframes wSh{50%{background-position:100% 0}}body.perf .wHome{animation:none}@keyframes wSpin{to{transform:rotate(360deg)}}';document.head.appendChild(c2);
 })();
@@ -4703,6 +4723,146 @@ const c2=document.createElement('style');c2.textContent='.wHome{display:block;wi
   store.set('cfg',cfg);try{document.body.classList.toggle('perf',!!cfg.perf);const b=$('#bPerf');if(b)b.classList.toggle('on',!!cfg.perf)}catch(e){}
   if(s.share===false)store.set('shareActivity',false);
   store.set('setupDone',s.id);setTimeout(()=>toast('Welcome to Abyss · your setup choices are on'),2500)}catch(e){}})();
+/* ================= v153: Admin panel (F2, admins only: @slayer) + announcements, maintenance mode and bans for everyone ================= */
+(()=>{
+const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const me=()=>{const a=window.__acct&&window.__acct();return a&&a.user&&a.user.id};
+const tok=async()=>{try{return window.__token?await window.__token():null}catch(e){return null}};
+async function q(path,opt={},anon){const t=anon?null:await tok();
+  const r=await sfetch(SUPA.url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:SUPA.key,Authorization:'Bearer '+(t||SUPA.key),'Content-Type':'application/json'},opt.headers||{})}));
+  if(!r.ok){const tx=await r.text().catch(()=>'');throw new Error(/PGRST20[0-9]|42P01|42883|does not exist|schema cache|Could not find/i.test(tx)||r.status===404?'setup':/not allowed|42501|permission|row-level/i.test(tx)?'denied':(tx.match(/"message":"([^"]+)/)||[])[1]||'HTTP '+r.status)}
+  return r.status===204?null:r.json().catch(()=>null)}
+const rpc=(fn,args,anon)=>q('rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})},anon);
+let isAdmin=false;
+async function checkAdmin(){if(!me()){isAdmin=false;return false}try{isAdmin=(await rpc('is_abyss_admin'))===true}catch(e){isAdmin=false}return isAdmin}
+
+/* ---------- everyone: announcement banner ---------- */
+const css=document.createElement('style');css.textContent=`
+#annBar{position:fixed;top:46px;left:50%;z-index:140;transform:translate(-50%,-20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;max-width:min(680px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:18px;color:#fff;font-size:13.5px;line-height:1.4;
+  background:var(--lg-bg,rgba(22,16,32,.8));border:var(--lg-edge,1px solid rgba(255,255,255,.2));-webkit-backdrop-filter:var(--lg-blur,blur(20px));backdrop-filter:var(--lg-blur,blur(20px));box-shadow:var(--lg-shadow,0 20px 50px -20px #000);transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s}
+#annBar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#annBar .aI{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--glow);box-shadow:0 0 14px var(--glow);font-size:15px}
+#annBar.warn .aI{background:#ff9a3c;box-shadow:0 0 14px #ff9a3c}#annBar.party .aI{background:linear-gradient(135deg,#f107a3,#7b2ff7)}
+#annBar .aT{flex:1;min-width:0}#annBar button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+#mntOv{position:fixed;inset:0;z-index:400;display:none;place-items:center;text-align:center;color:#fff;background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--glow) 30%,#07040d),#07040d)}#mntOv.on{display:grid}
+#mntOv h2{font:600 clamp(46px,7vw,90px)/.9 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:16px 0 10px}#mntOv p{max-width:520px;margin:0 auto 22px;opacity:.8;font-size:16px;line-height:1.5}
+#mntOv img{width:110px;filter:drop-shadow(0 0 30px var(--glow))}#mntOv button{padding:13px 30px;border-radius:999px;border:0;font-weight:700;cursor:pointer;color:#0b0a10;background:radial-gradient(120% 90% at 30% 15%,#fff,#e9e4f2 60%,#cfc6df);box-shadow:inset 0 -2px 5px rgba(0,0,0,.12),0 10px 26px -10px var(--glow)}#mntOv button:active{transform:scale(.96)}
+/* admin panel */
+#admP{position:fixed;inset:0;z-index:350;display:none;align-items:center;justify-content:center;background:rgba(4,2,8,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#admP.on{display:flex}
+#admP .aw{position:relative;width:min(1180px,calc(100vw - 32px));height:min(780px,calc(100vh - 64px));margin-top:24px;display:grid;grid-template-columns:230px 1fr;border-radius:28px;overflow:hidden;color:#fff;
+  background:var(--lg-bg,rgba(22,16,32,.85));border:var(--lg-edge,1px solid rgba(255,255,255,.2));-webkit-backdrop-filter:var(--lg-blur,blur(22px));backdrop-filter:var(--lg-blur,blur(22px));box-shadow:var(--lg-shadow,0 30px 90px -30px #000),0 0 120px -40px var(--glow)}
+@media (max-width:760px){#admP .aw{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:calc(100vh - 40px);margin-top:20px}#admP .aside{flex-direction:row;overflow-x:auto;padding:12px}#admP .aside .brand{display:none}}
+#admP .aside{display:flex;flex-direction:column;gap:4px;padding:22px 14px;background:rgba(0,0,0,.22);border-right:1px solid rgba(255,255,255,.08)}
+#admP .brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}#admP .brand b{font:600 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em}#admP .brand small{display:block;font-size:11px;opacity:.55;letter-spacing:.08em}
+#admP .brand i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--glow);box-shadow:0 0 18px var(--glow);font-style:normal;font-weight:800}
+#admP .nav{display:flex;align-items:center;gap:10px;padding:11px 14px;border:0;border-radius:14px;background:none;color:rgba(255,255,255,.65);font-weight:600;font-size:14px;text-align:left;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+#admP .nav:hover{color:#fff;background:rgba(255,255,255,.06)}#admP .nav.on{color:#fff;background:var(--lg-in,rgba(255,255,255,.12));box-shadow:var(--lg-in-shadow,none),0 6px 18px -10px var(--glow)}
+#admP .nav svg{width:18px;height:18px;flex:none}
+#admP .main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+#admP .top{display:flex;align-items:center;gap:12px;padding:22px 26px 10px}#admP .top h2{flex:1;margin:0;font:600 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#admP .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--lg-in,rgba(255,255,255,.1));box-shadow:var(--lg-in-shadow,none);color:#fff;cursor:pointer;display:grid;place-items:center}#admP .x:hover{background:rgba(255,255,255,.2)}
+#admP .body{flex:1;overflow:auto;padding:8px 26px 26px}
+#admP .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+#admP .card{padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.06);box-shadow:inset 1px 1px 0 rgba(255,255,255,.1)}#admP .card .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}#admP .card .v{font:600 40px/1.05 "Barlow Condensed",sans-serif;margin-top:6px}
+#admP .card.hi{background:linear-gradient(135deg,color-mix(in srgb,var(--glow) 40%,transparent),rgba(255,255,255,.04))}
+#admP .sec{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin:24px 2px 10px}
+#admP .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;margin:4px 0}#admP .row:hover{background:rgba(255,255,255,.05)}
+#admP .av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;background:linear-gradient(140deg,var(--glow),color-mix(in srgb,var(--glow) 40%,#1a0f2a))}
+#admP .info{flex:1;min-width:0}#admP .info b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#admP .info small{display:block;font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#admP .tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.06em;vertical-align:1px}#admP .tag.ad{background:var(--glow)}#admP .tag.ban{background:#ff4d6d}
+#admP .btn{flex:none;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;font-weight:700;font-size:12.5px;color:#0b0a10;background:radial-gradient(120% 90% at 30% 15%,#fff,#e9e4f2 60%,#cfc6df);box-shadow:inset 0 -2px 5px rgba(0,0,0,.12),0 6px 18px -8px var(--glow)}
+#admP .btn.g{color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 1px 1px 0 rgba(255,255,255,.15)}#admP .btn.r{color:#fff;background:#d6304f}#admP .btn:active{transform:scale(.96)}
+#admP .in{display:flex;gap:8px;padding:5px 5px 5px 16px;border-radius:999px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}#admP .in input,#admP .in select{flex:1;min-width:0;border:0;background:none;color:#fff;font-size:14px;outline:none;padding:8px 0}
+#admP textarea{width:100%;min-height:96px;resize:vertical;padding:14px 16px;border-radius:18px;border:0;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.45);color:#fff;font:14px/1.5 inherit;outline:none}
+#admP select{color:#fff;background:rgba(0,0,0,.28);border:0;border-radius:12px;padding:9px 12px;font-size:13.5px}#admP select option{background:#140e1e}
+#admP .line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+#admP .empty{padding:40px 10px;text-align:center;opacity:.6}
+#admP .note{padding:14px 16px;border-radius:16px;background:rgba(255,154,60,.12);border:1px solid rgba(255,154,60,.35);font-size:13.5px;line-height:1.5;margin-bottom:14px}#admP .note code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:6px}
+#admP .sw{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.06)}#admP .sw input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;flex:none;margin:0}
+#admP .sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s}#admP .sw input:checked{background:#ff9a3c}#admP .sw input:checked::after{transform:translateX(20px)}
+#admP .art{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+#admP .eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-right:6px}#admP .eq b{width:2.5px;background:var(--glow);animation:frEq .9s ease-in-out infinite alternate}#admP .eq b:nth-child(2){animation-delay:-.3s}#admP .eq b:nth-child(3){animation-delay:-.6s}
+`;document.head.appendChild(css);
+const bar=document.createElement('div');bar.id='annBar';document.body.appendChild(bar);
+const ICON_KIND={info:'i',warn:'!',party:'★'};
+async function loadAnnouncement(){try{const rows=await q('announcements?select=id,text,kind,expires_at&active=eq.true&order=created_at.desc&limit=5',{},true)||[];
+    const gone=store.get('annSeen',[]);const a=rows.find(r=>(!r.expires_at||new Date(r.expires_at)>new Date())&&!gone.includes(r.id));
+    if(!a){bar.classList.remove('on');return}
+    bar.className='';bar.classList.add(a.kind||'info');bar.innerHTML='<span class="aI">'+ICON_KIND[a.kind||'info']+'</span><span class="aT">'+H(a.text)+'</span><button aria-label="Dismiss">✕</button>';
+    requestAnimationFrame(()=>bar.classList.add('on'));
+    bar.querySelector('button').onclick=()=>{store.set('annSeen',[...gone,a.id].slice(-50));bar.classList.remove('on')}}catch(e){}}
+/* ---------- everyone: maintenance mode ---------- */
+const ov=document.createElement('div');ov.id='mntOv';ov.innerHTML='<div><img alt="" src="icons/abyss.png" onerror="this.remove()"><h2>Be right back</h2><p class="mMsg"></p><button>Try again</button></div>';document.body.appendChild(ov);
+ov.querySelector('button').onclick=()=>checkMaint();
+let maintOn=false;
+async function checkMaint(){try{const r=await q('app_flags?select=value&key=eq.maintenance',{},true)||[];const v=r[0]&&r[0].value||{};maintOn=!!v.on;
+    if(maintOn&&!isAdmin){ov.querySelector('.mMsg').textContent=v.message||'Abyss is getting an upgrade. It\'ll be back in a few minutes.';ov.classList.add('on');try{audio.pause()}catch(e){}}
+    else{ov.classList.remove('on');if(maintOn&&isAdmin)toast('Maintenance mode is on (only you can use Abyss)')}}catch(e){}}
+/* ---------- everyone: banned accounts are signed out ---------- */
+async function checkBan(){if(!me())return;try{const why=await rpc('am_i_banned');if(why){toast('This account was banned'+(why!=='banned'?': '+why:''));setTimeout(()=>{try{$('#acSignOut').click()}catch(e){}},1200)}}catch(e){}}
+setTimeout(async()=>{await checkAdmin();loadAnnouncement();checkMaint();checkBan()},4000);
+setInterval(()=>{if(!document.hidden){loadAnnouncement();checkMaint()}},120000);
+setInterval(()=>{if(!document.hidden)checkBan()},600000);
+
+/* ---------- the admin panel ---------- */
+const I={dash:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/>',live:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',ann:'<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',app:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/>'};
+const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+I[k]+'</svg>';
+const TABS=[['dash','Dashboard'],['users','Users'],['live','Live'],['ann','Announcements'],['app','App']];
+const P=document.createElement('div');P.id='admP';P.innerHTML='<div class="aw"><div class="aside"><div class="brand"><i>A</i><div><b>ABYSS</b><small>ADMIN PANEL</small></div></div>'+TABS.map(([k,n])=>'<button class="nav" data-t="'+k+'">'+svg(k)+n+'</button>').join('')+'</div><div class="main"><div class="top"><h2></h2><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="body"></div></div></div>';
+document.body.appendChild(P);
+let tab='dash';
+P.querySelector('.x').onclick=()=>closeP();P.addEventListener('click',e=>{if(e.target===P)closeP()});
+P.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+function closeP(){P.classList.remove('on')}
+async function openP(){if(!me()){toast('Sign in first');return}if(!isAdmin)await checkAdmin();if(!isAdmin){toast('The admin panel is only for Abyss admins');return}
+  P.classList.add('on');try{P.querySelector('.aw').animate([{opacity:0,transform:'scale(.96) translateY(12px)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,1.2,.3,1)'})}catch(e){}render()}
+addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();P.classList.contains('on')?closeP():openP()}else if(e.key==='Escape'&&P.classList.contains('on')){e.stopImmediatePropagation();closeP()}},true);
+const when=iso=>{if(!iso)return'never';const s=(Date.now()-new Date(iso).getTime())/1000;if(s<90)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<86400*30)return Math.round(s/86400)+' days ago';return new Date(iso).toLocaleDateString()};
+const av=u=>u.avatar_url?'<img class="av" alt="" referrerpolicy="no-referrer" src="'+H(u.avatar_url)+'">':'<span class="av">'+H(((u.username||u.email||'?')[0]||'?').toUpperCase())+'</span>';
+function setupNote(e){return e&&e.message==='setup'?'<div class="note">This needs a one-time database update. In Supabase, open <b>SQL Editor → New query</b>, paste all of <code>abyss-admin-setup.sql</code> and press <b>Run</b>.</div>':'<div class="note">Couldn\'t load this ('+H(e&&e.message||e)+').</div>'}
+let seq=0;
+async function render(){const my=++seq;P.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));P.querySelector('.top h2').textContent=TABS.find(t=>t[0]===tab)[1];
+  const B=P.querySelector('.body');B.innerHTML='<div class="empty">Loading…</div>';const live=()=>my===seq&&P.classList.contains('on');
+  try{
+  if(tab==='dash'){const s=await rpc('admin_stats');if(!live())return;const ver=(document.querySelector('meta[name=abyss-version]')||{}).content||'?';
+    const card=(k,v,hi)=>'<div class="card'+(hi?' hi':'')+'"><div class="k">'+k+'</div><div class="v">'+(typeof v==='number'?v.toLocaleString():H(v))+'</div></div>';
+    B.innerHTML='<div class="cards">'+card('Accounts',s.users,1)+card('New today',s.new_today)+card('New this week',s.new_week)+card('Active today',s.active_day)+card('Listening now',s.listening,1)+card('Friendships',s.friendships)+card('Usernames',s.with_name)+card('Banned',s.banned)+card('Version',ver)+'</div>'+
+      '<div class="sec">Quick actions</div><div class="line"><button class="btn" data-go="ann">Post an announcement</button><button class="btn g" data-go="users">Find a user</button><button class="btn g" data-go="live">See who\'s listening</button><button class="btn g" data-go="app">Maintenance mode</button></div>';
+    B.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});return}
+  if(tab==='users'){B.innerHTML='<div class="in"><input id="aUq" placeholder="Search by username or email" autocomplete="off"><button class="btn" id="aUgo">Search</button></div><div id="aUl"><div class="empty">Loading…</div></div>';
+    const inp=B.querySelector('#aUq');let tm=0;const run=async()=>{const box=B.querySelector('#aUl');try{const rows=await rpc('admin_users',{q:inp.value.trim(),lim:200})||[];if(!live())return;
+        box.innerHTML=rows.length?'<div class="sec">'+rows.length+' account'+(rows.length===1?'':'s')+'</div>':'<div class="empty">No one matches that</div>';
+        rows.forEach(u=>{const r=document.createElement('div');r.className='row';r.innerHTML=av(u)+'<div class="info"><b>'+(u.username?'@'+H(u.username):'<span style="opacity:.6">No username</span>')+(u.is_admin?'<span class="tag ad">ADMIN</span>':'')+(u.banned?'<span class="tag ban">BANNED</span>':'')+'</b><small>'+H(u.email||'')+' · joined '+when(u.created_at)+' · seen '+when(u.last_sign_in_at)+(u.ban_reason?' · reason: '+H(u.ban_reason):'')+'</small></div>';
+          const mk=(t,c,fn)=>{const b=document.createElement('button');b.className='btn '+c;b.textContent=t;b.onclick=fn;r.appendChild(b)};
+          if(u.username)mk('Rename','g',async()=>{const n=await ask('New username for @'+u.username,{value:u.username,ok:'Rename'});if(!n||n===u.username)return;try{await rpc('admin_edit_profile',{target:u.id,new_name:n,clear_avatar:false});toast('Renamed to @'+n);run()}catch(e){toast(/bad username/i.test(e.message)?'Usernames are 3–20 letters, numbers, dots or underscores':/duplicate|unique/i.test(e.message)?'That username is taken':'Could not rename ('+e.message+')')}});
+          if(u.avatar_url)mk('Remove photo','g',async()=>{if(!await ask('Remove @'+(u.username||'this user')+'\'s profile photo?',{ok:'Remove'}))return;try{await rpc('admin_edit_profile',{target:u.id,new_name:null,clear_avatar:true});toast('Photo removed');run()}catch(e){toast('Could not remove it ('+e.message+')')}});
+          if(u.id!==me())mk(u.banned?'Unban':'Ban',u.banned?'g':'r',async()=>{if(u.banned){try{await rpc('admin_set_ban',{target:u.id,ban:false,why:null});toast('Unbanned');run()}catch(e){toast('Could not unban ('+e.message+')')}return}
+            const why=await ask('Ban '+(u.username?'@'+u.username:u.email)+'? They get signed out of Abyss.',{value:'',ok:'Ban',text:'Reason (optional, they will see it)'});if(why===null||why===undefined)return;try{await rpc('admin_set_ban',{target:u.id,ban:true,why:String(why===true?'':why).trim()});toast('Banned');run()}catch(e){toast('Could not ban ('+e.message+')')}});
+          box.appendChild(r)})}catch(e){box.innerHTML=setupNote(e)}};
+    inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,300)};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')run()};B.querySelector('#aUgo').onclick=run;run();return}
+  if(tab==='live'){const rows=await rpc('admin_now_playing')||[];if(!live())return;const on=rows.filter(r=>r.playing&&Date.now()-new Date(r.updated_at).getTime()<5*60000);
+    B.innerHTML='<div class="cards"><div class="card hi"><div class="k">Listening now</div><div class="v">'+on.length+'</div></div><div class="card"><div class="k">Active in 24 h</div><div class="v">'+rows.length+'</div></div></div><div class="line"><button class="btn g" id="aRe">Refresh</button></div>'+
+      (rows.length?'<div class="sec">Last 24 hours</div>'+rows.map(r=>{const t=r.track,isOn=on.includes(r);return '<div class="row">'+av(r)+'<div class="info"><b>'+(r.username?'@'+H(r.username):'Someone')+'</b><small>'+(isOn?'<span class="eq"><b></b><b></b><b></b></span>':'')+(!t?'Not playing':t.private?'Something private':H(t.title)+' · '+H(t.artist||''))+' · '+when(r.updated_at)+'</small></div>'+(t&&t.art&&!t.private?'<img class="art" alt="" referrerpolicy="no-referrer" src="'+H(t.art)+'">':'')+'</div>'}).join(''):'<div class="empty">No one has shared what they\'re playing in the last 24 hours. (Only people who allow friends to see their listening show up here.)</div>');
+    B.querySelector('#aRe').onclick=render;B.querySelectorAll('img.art').forEach(i=>i.onerror=()=>i.remove());return}
+  if(tab==='ann'){const rows=await q('announcements?select=*&order=created_at.desc&limit=30')||[];if(!live())return;
+    B.innerHTML='<div class="sec" style="margin-top:4px">New announcement</div><textarea id="aTx" maxlength="400" placeholder="Everyone sees this at the top of Abyss. Example: Patch Note #16 is out: Lil Uzi Vert in Wrapped!"></textarea><div class="line"><select id="aKind"><option value="info">Info</option><option value="party">Celebration</option><option value="warn">Warning</option></select><select id="aDur"><option value="1">For 1 day</option><option value="3">For 3 days</option><option value="7" selected>For 1 week</option><option value="0">Until I turn it off</option></select><button class="btn" id="aPost">Post it</button></div>'+
+      '<div class="sec">Posted</div>'+(rows.length?rows.map(r=>{const exp=r.expires_at&&new Date(r.expires_at)<new Date();const st=!r.active?'Off':exp?'Expired':'Showing';return '<div class="row" data-id="'+r.id+'"><div class="info"><b>'+H(r.text)+'</b><small>'+st+' · '+r.kind+' · posted '+when(r.created_at)+(r.expires_at?' · '+(exp?'ended ':'ends ')+new Date(r.expires_at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</small></div><button class="btn g" data-tg>'+(r.active&&!exp?'Turn off':'Show again')+'</button><button class="btn r" data-del>Delete</button></div>'}).join(''):'<div class="empty">Nothing posted yet</div>');
+    B.querySelector('#aTx').onkeydown=e=>e.stopPropagation();
+    B.querySelector('#aPost').onclick=async()=>{const text=B.querySelector('#aTx').value.trim();if(!text){toast('Write something first');return}const d=+B.querySelector('#aDur').value;
+      try{await q('announcements',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({text,kind:B.querySelector('#aKind').value,active:true,expires_at:d?new Date(Date.now()+d*864e5).toISOString():null})});toast('Posted. Everyone sees it within 2 minutes');store.set('annSeen',[]);loadAnnouncement();render()}catch(e){toast('Could not post ('+e.message+')')}};
+    B.querySelectorAll('.row[data-id]').forEach(r=>{const id=r.dataset.id,row=rows.find(x=>String(x.id)===id);
+      r.querySelector('[data-tg]').onclick=async()=>{const exp=row.expires_at&&new Date(row.expires_at)<new Date(),turnOn=!(row.active&&!exp);try{await q('announcements?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(turnOn?{active:true,expires_at:exp?new Date(Date.now()+7*864e5).toISOString():row.expires_at}:{active:false})});loadAnnouncement();render()}catch(e){toast('Could not change it ('+e.message+')')}};
+      r.querySelector('[data-del]').onclick=async()=>{if(!await ask('Delete this announcement?',{ok:'Delete'}))return;try{await q('announcements?id=eq.'+id,{method:'DELETE',headers:{Prefer:'return=minimal'}});loadAnnouncement();render()}catch(e){toast('Could not delete it ('+e.message+')')}}});return}
+  if(tab==='app'){const r=await q('app_flags?select=value&key=eq.maintenance')||[];if(!live())return;const v=r[0]&&r[0].value||{on:false,message:''};const ver=(document.querySelector('meta[name=abyss-version]')||{}).content||'?';
+    B.innerHTML='<div class="sec" style="margin-top:4px">Maintenance mode</div><label class="sw"><div class="info"><b>Lock Abyss for everyone else</b><small>Everyone except admins sees a "Be right back" screen. It lifts on its own within 2 minutes of turning it off.</small></div><input type="checkbox" id="aMt"'+(v.on?' checked':'')+'></label><div class="sec">Message they see</div><textarea id="aMm" maxlength="300" placeholder="Abyss is getting an upgrade. It\'ll be back in a few minutes.">'+H(v.message||'')+'</textarea><div class="line"><button class="btn" id="aMs">Save</button></div>'+
+      '<div class="sec">This version</div><div class="cards"><div class="card"><div class="k">Page version</div><div class="v">'+H(ver)+'</div></div><div class="card"><div class="k">Signed in as</div><div class="v" style="font-size:24px">Admin</div></div></div>';
+    B.querySelector('#aMm').onkeydown=e=>e.stopPropagation();
+    const savef=async()=>{const on=B.querySelector('#aMt').checked,msg=B.querySelector('#aMm').value.trim();if(on&&!await ask('Turn on maintenance mode? Everyone else is locked out until you turn it off.',{ok:'Turn on'})){B.querySelector('#aMt').checked=false;return}
+      try{await q('app_flags?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'maintenance',value:{on,message:msg},updated_at:new Date().toISOString()})});toast(on?'Maintenance mode is on':'Maintenance mode is off');checkMaint()}catch(e){toast('Could not save ('+e.message+')')}};
+    B.querySelector('#aMs').onclick=savef;B.querySelector('#aMt').onchange=savef;return}
+  }catch(e){if(live())B.innerHTML=e.message==='denied'?'<div class="note">Your account isn\'t an admin in the database. Run <code>abyss-admin-setup.sql</code> in Supabase (it makes @slayer an admin).</div>':setupNote(e)}}
+window.abyssAdmin={open:openP,close:closeP,isAdmin:()=>isAdmin};
+})();
 </script>
 </body>
 </html>

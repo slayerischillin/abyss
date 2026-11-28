@@ -1,6 +1,18 @@
 {
  "versions": [
   {
+   "version": 153,
+   "title": "Patch Note #17",
+   "date": "Nov 28, 2026",
+   "changes": [
+    "Wrapped is now monthly — open it any time to see your month so far, and flip between past months with the chips up top",
+    "Your December, January, every month: Abyss keeps the last two years of your Wrapped",
+    "Early in a new month, Wrapped opens on last month once it has your full picture",
+    "Admin panel for the Abyss owner (press F2): live stats, user search, who's listening right now, announcements and maintenance mode",
+    "Announcements show up at the top of Abyss for everyone, so you'll know the moment a new patch drops"
+   ]
+  },
+  {
    "version": 152,
    "title": "Patch Note #16",
    "date": "Nov 28, 2026",
