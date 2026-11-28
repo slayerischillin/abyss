@@ -1,6 +1,22 @@
 {
  "versions": [
   {
+   "version": 150,
+   "title": "Patch Note #14",
+   "date": "Nov 28, 2026",
+   "changes": [
+    "Friends: add friends by username, accept requests, and see what they're playing right now (press G)",
+    "Jams: listen together in real time with a 6-letter code. Everyone hears the same moment, and anyone can add songs",
+    "Offline downloads: save songs or whole playlists inside Abyss and play them with no internet. New Downloaded view in the Library",
+    "Smart Shuffle: tap shuffle twice. Plays more of what you love, less of what you skip, and slips in recommendations",
+    "A new Home: Made for you Daily Mixes, Recommended for you, and Radio stations for every era that keep playing",
+    "Abyss Wrapped: your year in songs, artists and eras, with a picture to share (press W)",
+    "New lock-screen style clock",
+    "Full-screen lyrics show the song's cover, blurred, behind everything",
+    "A synced song missing from your account no longer shows an error every time Abyss syncs"
+   ]
+  },
+  {
    "version": 149,
    "title": "Patch Note #13",
    "date": "Nov 28, 2026",
