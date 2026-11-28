@@ -1,6 +1,18 @@
 {
  "versions": [
   {
+   "version": 152,
+   "title": "Patch Note #16",
+   "date": "Nov 28, 2026",
+   "changes": [
+    "Wrapped shows your top eras for Juice WRLD and Lil Uzi Vert side by side",
+    "New Wrapped personality for listening to both: The Double Threat",
+    "Home: a Lil Uzi Vert Mix next to your Daily Mixes, plus Lil Uzi Vert Radio and radio stations for his eras",
+    "Recommended for you mixes in Lil Uzi Vert songs you haven't played yet",
+    "Your Favorites Radio includes your Lil Uzi Vert favorites"
+   ]
+  },
+  {
    "version": 151,
    "title": "Patch Note #15",
    "date": "Nov 28, 2026",

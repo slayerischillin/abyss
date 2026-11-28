@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="151">
+<meta name="abyss-version" content="152">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4395,12 +4395,12 @@ loadIndex();
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const eraOf=r=>(r&&((r.era&&r.era.name)||r.album))||'';
 const fake=e=>({id:'era:'+e,raw:{era:{name:e},album:e,category:''}});
-const pub=t=>t&&t.src&&!(t.raw&&(t.raw.unleaked||t.raw.local));
+const pub=t=>t&&t.src&&!(t.raw&&((t.raw.unleaked&&!t.raw.uzi)||t.raw.local));
 /* ---- what you like: plays, likes and skips ---- */
 let skips=store.get('skips',{});const recentIds=[];
 const _step=step;
 function score(t){const id=String(t.id),p=plays[t.id],n=p?p.n:0;return 1+(likes[t.id]?3:0)+Math.log2(1+n)-Math.min(4,(skips[id]||0)*1.2)}
-function topEras(k){const w={};const add=(r,x)=>{const e=eraOf(r);if(e)w[e]=(w[e]||0)+x};
+function topEras(k){const w={};/* Juice WRLD eras only: Lil Uzi Vert has his own */const add=(r,x)=>{if(!r||r.uzi||r.unleaked||r.local)return;const e=eraOf(r);if(e)w[e]=(w[e]||0)+x};
   Object.values(plays).forEach(p=>add(p.raw,p.n));Object.values(likes).forEach(r=>add(r,4));hist.slice(0,40).forEach(r=>add(r,1));
   let eras=Object.entries(w).filter(([e])=>!/uzi|unleaked/i.test(e)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   if(eras.length<k)allEras().forEach(e=>{if(!eras.includes(e))eras.push(e)});return eras.slice(0,k)}
@@ -4463,15 +4463,22 @@ async function startStation(st){toast('Starting '+st.name+'...');let tracks=[];t
   queue=tracks.slice(0,30);radio={name:st.name,gen:st.gen,queue,busy:false};play(0);toast(st.name+' · keeps playing as long as you listen')}
 function stations(){const out=[],eras=topEras(6);
   out.push({name:'Your Favorites Radio',sub:'Songs you love and more like them',art:null,mosaic:true,gen:async()=>{const fav=known().filter(t=>likes[t.id]||(plays[t.id]&&plays[t.id].n>1));const rec=await fillRec().catch(()=>[]);return shuf([...shuf(fav).slice(0,20),...rec.slice(0,15)])}});
-  eras.forEach(e=>out.push({name:e+' Radio',sub:'Era radio',art:eraCover(fake(e)),gen:async()=>shuf(await eraSongs(e,3))}));
+  eras.forEach(e=>out.push({name:e+' Radio',sub:'Juice WRLD era radio',art:eraCover(fake(e)),gen:async()=>shuf(await eraSongs(e,3))}));
   out.push({name:'Unreleased Radio',sub:'Leaks and unreleased songs',art:eraCover(fake('posthumous')),gen:async()=>shuf(await catSongs('unreleased',2))});
   out.push({name:'Deep Cuts Radio',sub:"Songs you've never played",art:null,mosaic:true,gen:async()=>{const heard=new Set(Object.keys(plays).map(String));return shuf((await catSongs('',3)).filter(t=>!heard.has(String(t.id))))}});
-  if(window.abyssUzi&&abyssUzi.ok&&abyssUzi.ok()){out.push({name:'Lil Uzi Vert Radio',sub:'Only on your account',art:null,uzi:true,gen:async()=>shuf(abyssUzi.items()).slice(0,40).map(api.toTrack)})}
+  if(uziOn()){out.splice(1,0,{name:'Lil Uzi Vert Radio',sub:'Every Lil Uzi Vert era',art:uziArt(abyssUzi.items()[0]),gen:async()=>shuf(abyssUzi.items()).slice(0,40).map(api.toTrack)});
+    uziEras(3).forEach((e,i)=>{const its=abyssUzi.items().filter(r=>eraOf(r)===e);out.splice(3+i*2,0,{name:e+' Radio',sub:'Lil Uzi Vert era radio',art:uziArt(its[0]),gen:async()=>shuf(abyssUzi.items().filter(r=>eraOf(r)===e)).slice(0,40).map(api.toTrack)})})}
   return out}
 /* ================= Made for you: three Daily Mixes from your favorite eras ================= */
 function dailyMixes(){const eras=topEras(3),day=new Date().toDateString();return eras.map((e,i)=>({name:'Daily Mix '+(i+1),sub:e+(i===2?' and more':''),art:eraCover(fake(e)),hue:['#1ed760','#ff5fb4','#7fd1ff'][i],
   gen:async()=>{const mine=known().filter(t=>eraOf(t.raw)===e);const more=await eraSongs(e,2);const seen=new Set();const all=[...shuf(mine).slice(0,12),...shuf(more)].filter(t=>{const k=String(t.id);if(seen.has(k))return false;seen.add(k);return true});
-    /* the same mix all day: seeded by the date */let h=0;for(const ch of day+e)h=(h*31+ch.charCodeAt(0))|0;return all.sort((a,b)=>((String(a.id).length*h)%7)-((String(b.id).length*h)%7)).slice(0,40)}}))}
+    /* the same mix all day: seeded by the date */let h=0;for(const ch of day+e)h=(h*31+ch.charCodeAt(0))|0;return all.sort((a,b)=>((String(a.id).length*h)%7)-((String(b.id).length*h)%7)).slice(0,40)}})).concat(uziMix())}
+/* Lil Uzi Vert gets his own mix and his own era stations (on the account that has his songs) */
+const uziOn=()=>{try{return !!(window.abyssUzi&&abyssUzi.ok&&abyssUzi.ok()&&abyssUzi.items().length)}catch(e){return false}};
+const uziArt=r=>{const m=(window.__ulMap||{})[r&&r.id];return m&&m.art||ERA_DEFAULT};
+function uziEras(k){if(!uziOn())return[];const w={};abyssUzi.items().forEach(r=>{const e=eraOf(r);if(!e)return;const p=plays[r.id];w[e]=(w[e]||0)+1+(p?p.n*3:0)+(likes[r.id]?6:0)});return Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0])}
+function uziMix(){if(!uziOn())return[];const items=abyssUzi.items(),fav=items.filter(r=>plays[r.id]||likes[r.id]),e=uziEras(2);
+  return[{name:'Lil Uzi Vert Mix',sub:e.join(', ')||'Lil Uzi Vert',art:uziArt(fav[0]||items[0]),hue:'#ffb347',gen:async()=>{const seen=new Set();return[...shuf(fav).slice(0,15),...shuf(items)].filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true}).slice(0,40).map(api.toTrack)}}]}
 
 /* ---- drawing the Home shelves ---- */
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -4494,7 +4501,7 @@ function home(){const w=$('#mShelves');if(!w||$('#view').value!=='lib'||$('#q').
   /* recommended songs show up once the song server answers */
   const c=shelf('Recommended for you',recShown.map((t,i)=>{const o={name:titleOf(t),sub:subOf(t),art:coverOf(t)||eraCover(t)};return card(o,i,()=>{queue=recShown.slice();radio=null;play(i)})}));
   [a,c,b].forEach(x=>{if(x)w.appendChild(x)});
-  if(!recShown.length)fillRec().then(p=>{if(p.length&&!recShown.length){recShown=p.slice(0,14);home()}}).catch(()=>{})}
+  if(!recShown.length)fillRec().then(p=>{if(!recShown.length){let r=p.slice(0,10);if(uziOn()){const u=shuf(abyssUzi.items().filter(x=>!plays[x.id])).slice(0,5).map(api.toTrack);const m=[];for(let i=0;i<Math.max(r.length,u.length);i++){if(r[i])m.push(r[i]);if(i%2&&u[i>>1])m.push(u[i>>1])}u.slice(Math.ceil(r.length/2)).forEach(x=>{if(!m.includes(x))m.push(x)});r=m}if(r.length){recShown=r.slice(0,15);home()}}}).catch(()=>{})}
 /* the Home sits above the library list (it's built by the shelves code every time the list redraws) */
 const _rl=renderList;renderList=function(){_rl.apply(this,arguments);try{let w=$('#mShelves');
   if(!w&&$('#view').value==='lib'&&!$('#q').value.trim()&&!$('#cat').value&&!$('#era').value){w=document.createElement('div');w.id='mShelves';$('#res').insertBefore(w,$('#res').firstChild)}
@@ -4529,16 +4536,20 @@ function stats(){
   /* every artist on Abyss counts: Juice WRLD, Lil Uzi Vert, JuiceTheKidd, your own files */
   const aw={};ps.forEach(p=>{const t=api.toTrack(p.raw);const a=artistOf(t)||'Unknown artist';(aw[a]=aw[a]||{n:0,best:null,bn:0}).n+=p.n;if(p.n>aw[a].bn){aw[a].bn=p.n;aw[a].best=t}});
   const artists=Object.entries(aw).sort((a,b)=>b[1].n-a[1].n).slice(0,5).map(([name,v])=>({name,n:v.n,t:v.best}));
+  /* top eras for each artist, so Juice WRLD and Lil Uzi Vert both get their own */
+  const ea={};ps.forEach(p=>{const t=api.toTrack(p.raw),a=artistOf(t)||'Unknown artist',e=(p.raw.era&&p.raw.era.name)||p.raw.album||'';if(!e)return;const m=ea[a]=ea[a]||{};m[e]=(m[e]||0)+p.n});
+  const erasBy=artists.slice(0,2).filter(a=>ea[a.name]).map(a=>({artist:a.name,eras:Object.entries(ea[a.name]).sort((x,y)=>y[1]-x[1]).slice(0,4)}));
   const unrel=ps.filter(p=>/unreleased|unsurfaced|session/i.test(p.raw.category||'')).reduce((a,p)=>a+p.n,0),all=ps.reduce((a,p)=>a+p.n,0)||1;
   const h=L.hours,night=[0,1,2,3,4,22,23].reduce((a,i)=>a+h[i],0),tot=h.reduce((a,b)=>a+b,0)||1,peak=h.indexOf(Math.max(...h));
   const days=Object.keys(L.days).sort();let streak=0,best=0,prev=null;days.forEach(d=>{const t=new Date(d).getTime();streak=prev&&t-prev<=864e5+1e3?streak+1:1;best=Math.max(best,streak);prev=t});
   let persona;
   if(night/tot>.35)persona={name:'The Night Owl',line:'Your music comes alive after dark. Most of your listening happens late at night.'};
   else if(unrel/all>.5)persona={name:'The Vault Digger',line:'You live in the leaks. More than half your plays are unreleased songs.'};
+  else if(artists.length>1&&artists[1].n>=artists[0].n*.25)persona={name:'The Double Threat',line:artists[0].name+' and '+artists[1].name+', back to back. You run both.'};
   else if(top[0]&&top[0].n/all>.15)persona={name:'The Loyalist',line:'When you find a song you love, you play it on repeat. No shame.'};
   else if(ps.length>150)persona={name:'The Explorer',line:'You played '+ps.length+' different songs. Always hunting for the next one.'};
-  else persona=artists.length>1&&artists[0].name!=='Juice WRLD'?{name:'The '+artists[0].name+' Fan',line:artists[0].name+' ran your year, with '+artists[1].name+' right behind.'}:{name:'The 999 Fan',line:'Juice WRLD all day, every day. Long live Juice.'};
-  return{minutes,top,eras,artists,songs:ps.length,likes:Object.keys(likes).length,persona,peak,best,unrelPct:Math.round(unrel/all*100),tracked:L.total>60}}
+  else persona=artists[0]&&artists[0].name!=='Juice WRLD'?{name:'The '+artists[0].name+' Fan',line:artists[0].name+' ran your year, with '+artists[1].name+' right behind.'}:{name:'The 999 Fan',line:artists.length>1?'Juice WRLD first, '+artists[1].name+' right behind. Long live Juice.':'Juice WRLD all day, every day. Long live Juice.'};
+  return{minutes,top,eras,artists,erasBy,songs:ps.length,likes:Object.keys(likes).length,persona,peak,best,unrelPct:Math.round(unrel/all*100),tracked:L.total>60}}
 
 /* ---- the story: full screen, animated with the Web Animations API (so it still moves in Performance mode) ---- */
 const css=document.createElement('style');css.textContent=`
@@ -4579,6 +4590,7 @@ const css=document.createElement('style');css.textContent=`
 #wrp .wList img{width:clamp(52px,5vw,68px);height:clamp(52px,5vw,68px);border-radius:12px;object-fit:cover;box-shadow:0 12px 24px -10px rgba(0,0,0,.8)}
 #wrp .wList b{display:block;font-size:clamp(17px,1.9vw,22px);font-weight:700}#wrp .wList small{opacity:.7;font-size:clamp(13px,1.3vw,15px)}
 #wrp .wBar{position:relative;height:clamp(46px,5vw,58px);border-radius:14px;margin:10px 0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font:600 clamp(20px,2.2vw,28px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.1));transform-origin:left;overflow:hidden;white-space:nowrap}
+#wrp .wEras{margin-top:26px}#wrp .wEras.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px)}@media (max-width:760px){#wrp .wEras.two{grid-template-columns:1fr}}#wrp .wEraCol .wBar{max-width:100%}
 #wrp .wBar small{font:600 14px Barlow,sans-serif;opacity:.75;text-transform:none}
 #wrp .wChips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 #wrp .wChip{padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}#wrp .wChip b{display:block;font:600 30px/1 "Barlow Condensed",sans-serif}#wrp .wChip small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
@@ -4613,10 +4625,11 @@ function build(){S=stats();const s=S,o=[];const hours=Math.round(s.minutes/60);
   if(s.top[0])o.push({pal:2,art:art(s.top[0].t),html:'<div class="wIn wCols"><div data-r="pop"><img class="wCov wFloat" alt="" referrerpolicy="no-referrer" src="'+H(art(s.top[0].t))+'"></div><div><p class="wK" data-r>Your #1 song</p><h2 class="wH s" data-r>'+H(titleOf(s.top[0].t))+'</h2><p class="wP" data-r>'+H(artistOf(s.top[0].t))+' · '+H(subOf(s.top[0].t))+'</p><div class="wChips" data-r><div class="wChip"><b data-count="'+s.top[0].n+'">0</b><small>plays</small></div><div class="wChip"><b>'+Math.round(s.top[0].n*(secs(s.top[0].t.raw.length)||180)/60)+'</b><small>minutes</small></div></div></div></div>'});
   if(s.top.length>1)o.push({pal:3,art:art(s.top[0].t),html:'<div class="wIn"><p class="wK" data-r>On repeat</p><h2 class="wH s" data-r>Your top songs</h2><ul class="wList">'+s.top.map((x,i)=>'<li data-r="side"><em>'+(i+1)+'</em><img alt="" referrerpolicy="no-referrer" src="'+H(art(x.t))+'"><div><b>'+H(titleOf(x.t))+'</b><small>'+H(artistOf(x.t))+' · '+x.n+' plays</small></div></li>').join('')+'</ul></div>'});
   if(s.artists.length)o.push({pal:4,art:s.artists[0].t?art(s.artists[0].t):'',html:'<div class="wIn"><p class="wK" data-r>Your top artist'+(s.artists.length>1?'s':'')+'</p><h2 class="wH wGrad" data-r="pop">'+H(s.artists[0].name)+'</h2><ul class="wList">'+s.artists.map((a,i)=>'<li data-r="side"><em>'+(i+1)+'</em>'+(a.t?'<img alt="" referrerpolicy="no-referrer" src="'+H(art(a.t))+'">':'')+'<div><b>'+H(a.name)+'</b><small>'+a.n.toLocaleString()+' plays</small></div></li>').join('')+'</ul></div>'});
-  if(s.eras.length){const mx=s.eras[0][1]||1;o.push({pal:5,html:'<div class="wIn"><p class="wK" data-r>Your top era</p><h2 class="wH" data-r="pop">'+H(s.eras[0][0])+'</h2><div style="margin-top:26px">'+s.eras.map(([e,v],i)=>'<div class="wBar" data-r="bar" style="width:'+Math.max(34,Math.round(v/mx*100))+'%"><span>'+H(e)+'</span><small>#'+(i+1)+'</small></div>').join('')+'</div></div>'})}
+  if(s.erasBy&&s.erasBy.length){const bars=g=>{const mx=g.eras[0][1]||1;return '<div class="wEraCol"><p class="wK" data-r style="margin:0 0 6px">'+H(g.artist)+'</p>'+g.eras.map(([e,v],i)=>'<div class="wBar" data-r="bar" style="width:'+Math.max(38,Math.round(v/mx*100))+'%"><span>'+H(e)+'</span><small>#'+(i+1)+'</small></div>').join('')+'</div>'};
+    const two=s.erasBy.length>1;o.push({pal:5,html:'<div class="wIn" style="width:min('+(two?1100:760)+'px,100%)"><p class="wK" data-r>Your top era'+(two?'s':'')+'</p><h2 class="wH'+(two?' s':'')+'" data-r="pop">'+(two?H(s.erasBy[0].eras[0][0])+' <span style="opacity:.55">&amp;</span> '+H(s.erasBy[1].eras[0][0]):H(s.erasBy[0].eras[0][0]))+'</h2><div class="wEras'+(two?' two':'')+'">'+s.erasBy.map(bars).join('')+'</div></div>'})}
   o.push({pal:6,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your listening personality</p><h2 class="wH wGrad" data-r="pop">'+H(s.persona.name)+'</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">'+H(s.persona.line)+'</p><div class="wChips" data-r style="justify-content:center"><div class="wChip"><b data-count="'+s.songs+'">0</b><small>songs</small></div><div class="wChip"><b data-count="'+s.likes+'">0</b><small>liked</small></div>'+(s.tracked?'<div class="wChip"><b>'+((s.peak%12)||12)+(s.peak<12?' AM':' PM')+'</b><small>peak hour</small></div>':'')+(s.best>1?'<div class="wChip"><b>'+s.best+'</b><small>day streak</small></div>':'')+'<div class="wChip"><b>'+s.unrelPct+'%</b><small>unreleased</small></div></div></div>'});
   const mos=[...new Set(s.top.map(x=>art(x.t)))].slice(0,4);while(mos.length<4)mos.push(ERA_DEFAULT);
-  o.push({pal:7,summary:true,html:'<div class="wIn"><p class="wK" data-r>That\'s a wrap</p><h2 class="wH s" data-r>Your '+YEAR+' in Abyss</h2><div class="wCard" data-r="pop" style="margin-top:24px"><div class="wMos">'+mos.map(u=>'<img alt="" referrerpolicy="no-referrer" src="'+H(u)+'">').join('')+'</div><div class="wSt"><div><div class="k">Minutes</div><div class="v">'+s.minutes.toLocaleString()+'</div></div><div><div class="k">Top artist</div><div class="v">'+H(s.artists[0]?s.artists[0].name:'-')+'</div></div><div class="full"><div class="k">Top songs</div><ol>'+(s.top.map(x=>'<li>'+H(titleOf(x.t))+'</li>').join('')||'<li>-</li>')+'</ol></div><div><div class="k">Personality</div><div class="v">'+H(s.persona.name)+'</div></div><div><div class="k">Top era</div><div class="v">'+H(s.eras[0]?s.eras[0][0]:'-')+'</div></div></div></div><div class="wBtns" data-r><button class="wBtn" data-a="save">Save image</button><button class="wBtn ghost" data-a="replay">Watch again</button><button class="wBtn ghost" data-a="close">Done</button></div></div>'});
+  o.push({pal:7,summary:true,html:'<div class="wIn"><p class="wK" data-r>That\'s a wrap</p><h2 class="wH s" data-r>Your '+YEAR+' in Abyss</h2><div class="wCard" data-r="pop" style="margin-top:24px"><div class="wMos">'+mos.map(u=>'<img alt="" referrerpolicy="no-referrer" src="'+H(u)+'">').join('')+'</div><div class="wSt"><div><div class="k">Minutes</div><div class="v">'+s.minutes.toLocaleString()+'</div></div><div><div class="k">Top artist</div><div class="v">'+H(s.artists[0]?s.artists[0].name:'-')+'</div></div><div class="full"><div class="k">Top songs</div><ol>'+(s.top.map(x=>'<li>'+H(titleOf(x.t))+'</li>').join('')||'<li>-</li>')+'</ol></div><div><div class="k">Personality</div><div class="v">'+H(s.persona.name)+'</div></div><div><div class="k">Top era'+(s.erasBy&&s.erasBy.length>1?'s':'')+'</div><div class="v">'+(s.erasBy&&s.erasBy.length?s.erasBy.map(g=>H(g.eras[0][0])).join(' · '):H(s.eras[0]?s.eras[0][0]:'-'))+'</div></div></div></div><div class="wBtns" data-r><button class="wBtn" data-a="save">Save image</button><button class="wBtn ghost" data-a="replay">Watch again</button><button class="wBtn ghost" data-a="close">Done</button></div></div>'});
   slides=o;const box=root.querySelector('.wSlides');box.innerHTML=o.map(x=>'<section class="wS">'+x.html+'</section>').join('');
   root.querySelector('.wBars').innerHTML=o.map(()=>'<i><b></b></i>').join('');
   box.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.onerror=null;im.src=ERA_DEFAULT})}
