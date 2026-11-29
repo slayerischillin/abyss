@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 155,
+   "title": "Patch Note #18",
+   "date": "Nov 29, 2026",
+   "changes": [
+    "Siri commands: say \"Hey Siri\" to play any song, play Lil Uzi Vert, shuffle your likes, skip, go back, pause and more",
+    "New Siri & Shortcuts section in Settings: tap a command to copy its link straight into the Shortcuts app",
+    "Works on iPhone, iPad and Mac"
+   ]
+  },
+  {
    "version": 154,
    "title": "Patch Note #17",
    "date": "Nov 28, 2026",

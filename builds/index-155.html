@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="154">
+<meta name="abyss-version" content="155">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4875,6 +4875,63 @@ async function render(){const my=++seq;P.querySelectorAll('.nav').forEach(b=>b.c
     B.querySelector('#aMs').onclick=savef;B.querySelector('#aMt').onchange=savef;return}
   }catch(e){if(live())B.innerHTML=e.message==='denied'?'<div class="note">Your account isn\'t an admin in the database. Run <code>abyss-admin-setup.sql</code> in Supabase (it makes @slayer an admin).</div>':setupNote(e)}}
 window.abyssAdmin={open:openP,close:closeP,isAdmin:()=>isAdmin};
+})();
+/* ================= v155: Siri & Shortcuts. Abyss understands command links (?siri=play&q=Lucid%20Dreams) ================= */
+(()=>{
+const BASE='https://slayerischillin.github.io/abyss/';
+const link=(cmd,q)=>BASE+'?siri='+cmd+(q?'&q='+encodeURIComponent(q):'');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const say=t=>{try{toast(t)}catch(e){}};
+async function find(q){q=q.trim();const lq=q.toLowerCase();let out=[];
+  try{if(window.abyssUzi&&abyssUzi.ok())out=abyssUzi.search(q,10).map(api.toTrack)}catch(e){}
+  try{const r=await api.songs(q,'',1,'');out=[...r.items,...out]}catch(e){}
+  const score=t=>{const n=titleOf(t).toLowerCase();return n===lq?0:n.startsWith(lq)?1:n.includes(lq)?2:3};
+  return out.sort((a,b)=>score(a)-score(b))}
+function start(tracks,label){if(!tracks.length)return false;queue=tracks.slice(0,40);play(0);say(label);return true}
+const CMDS={
+  async play(q){if(!q){if(cur()){audio.play().catch(()=>{});return say('Playing')}return playRandom('')}
+    const isUzi=/\b(lil )?uzi( vert)?\b/i.test(q),bare=q.replace(/\b(by )?(lil uzi vert|lil uzi|uzi|juice wrld|juice)\b/ig,'').trim();
+    if(!bare&&isUzi)return CMDS.uzi();
+    const hits=await find(bare||q);if(!hits.length)return say('Couldn\'t find "'+q+'"');
+    const pick=isUzi?(hits.find(t=>t.raw.uzi)||hits[0]):hits[0];
+    start([pick,...hits.filter(t=>t!==pick).slice(0,10)],'Playing '+titleOf(pick))},
+  pause(){audio.pause();say('Paused')},
+  resume(){if(cur())audio.play().catch(()=>{});else playRandom('')},
+  toggle(){audio.paused?CMDS.resume():CMDS.pause()},
+  next(){step(1)},
+  previous(){step(-1)},
+  random(){playRandom('')},
+  shuffle(){const l=Object.values(likes||{}).map(api.toTrack).filter(t=>t.src);if(!start(shuf(l),'Shuffling your liked songs'))playRandom('')},
+  liked(){CMDS.shuffle()},
+  uzi(){let u=[];try{u=abyssUzi.items().map(api.toTrack)}catch(e){}if(!start(shuf(u),'Playing Lil Uzi Vert'))say('Uzi songs are still loading. Try again in a moment')},
+  juice(){playRandom('')},
+  radio(q){const st=(window.abyssHome?abyssHome.stations():[]);const s=q?st.find(x=>x.name.toLowerCase().includes(q.toLowerCase())):st[0];if(s)abyssHome.startStation(s);else playRandom('')},
+  wrapped(){try{abyssWrapped.open()}catch(e){}},
+  like(){const t=cur();if(!t)return;try{document.querySelector('#like,#bLike,[data-act=like]').click()}catch(e){}say('Liked '+titleOf(t))},
+};
+CMDS.skip=CMDS.next;CMDS.back=CMDS.previous;CMDS.stop=CMDS.pause;
+/* audio can't start without a tap when Safari opens from Siri, so show one big button if play is blocked */
+const tap=document.createElement('div');tap.id='siriTap';tap.innerHTML='<button><b>▶</b><span></span><small>Tap to start</small></button>';document.body.appendChild(tap);
+const st=document.createElement('style');st.textContent=`#siriTap{position:fixed;inset:0;z-index:420;display:none;place-items:center;background:rgba(4,2,8,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#siriTap.on{display:grid}
+#siriTap button{display:flex;flex-direction:column;align-items:center;gap:12px;padding:34px 46px;border-radius:32px;color:#fff;border:var(--lg-edge,1px solid rgba(255,255,255,.2));background:var(--lg-bg,rgba(22,16,32,.7));box-shadow:var(--lg-shadow,0 30px 90px -30px #000),0 0 90px -30px var(--glow);cursor:pointer;font:inherit}
+#siriTap b{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#0b0a10;background:#fff;box-shadow:0 0 40px var(--glow)}#siriTap span{font-size:18px;font-weight:700;max-width:70vw}#siriTap small{opacity:.6}
+.siriG{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}.siriG button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border-radius:14px;color:#fff;text-align:left;cursor:pointer;background:var(--lg-in,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.14);box-shadow:var(--lg-in-shadow,none);font:inherit}.siriG button b{font-size:13.5px}.siriG button small{font-size:11.5px;opacity:.55}
+.siriSteps{margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.6;opacity:.85}`;document.head.appendChild(st);
+function needTap(label){tap.querySelector('span').textContent=label||'Abyss';tap.classList.add('on');tap.onclick=()=>{tap.classList.remove('on');audio.play().catch(()=>{})}}
+async function run(cmd,q){const f=CMDS[(cmd||'').toLowerCase()];if(!f){say('Siri: unknown command "'+cmd+'"');return}
+  await f(q||'');setTimeout(()=>{if(cur()&&audio.paused&&!/pause|stop|wrapped|like/.test(cmd))needTap(titleOf(cur()))},1500)}
+window.abyssSiri={run,link,commands:Object.keys(CMDS)};
+/* read the command from the address (Shortcuts "Open URL") and clean the address after */
+const P=new URLSearchParams(location.search+'&'+location.hash.replace(/^#/,''));const c=P.get('siri');
+if(c){try{history.replaceState(null,'',location.pathname)}catch(e){}
+  const go=()=>run(c,P.get('q'));let n=0;const wait=setInterval(()=>{n++;if(document.getElementById('loader')?.style.display==='none'||n>40){clearInterval(wait);setTimeout(go,600)}},250)}
+/* Settings: Siri & Shortcuts section */
+const EX=[['play','Lucid Dreams','Play a song','"Hey Siri, Abyss play"'],['uzi','','Play Lil Uzi Vert',''],['shuffle','','Shuffle liked songs',''],['random','','Random song',''],['radio','','Start your radio',''],['next','','Next song',''],['previous','','Previous song',''],['pause','','Pause',''],['resume','','Resume',''],['wrapped','','Open Wrapped','']];
+function section(){const box=document.getElementById('offBox');if(!box||document.getElementById('siriBox'))return;
+  const d=document.createElement('div');d.id='siriBox';d.className=box.className;
+  d.innerHTML='<h3 style="margin:0 0 4px">Siri &amp; Shortcuts</h3><p style="margin:0;font-size:13px;opacity:.75">Control Abyss with your voice on iPhone, iPad and Mac. Tap a command to copy its link.</p><ol class="siriSteps"><li>Open the <b>Shortcuts</b> app and tap <b>+</b></li><li>Add the action <b>Open URLs</b> and paste the link</li><li>Name the shortcut what you\'ll say, like <b>Abyss Next</b>. Then say "Hey Siri, Abyss Next"</li><li>For any song: add <b>Ask for Input</b> first, then put the <b>Provided Input</b> at the end of the Play link</li></ol><div class="siriG">'+EX.map(([c,q,n])=>'<button data-c="'+c+'" data-q="'+q+'"><b>'+n+'</b><small>'+(q?'e.g. '+q:'?siri='+c)+'</small></button>').join('')+'</div>';
+  box.after(d);d.querySelectorAll('.siriG button').forEach(b=>b.onclick=async()=>{const u=link(b.dataset.c,b.dataset.q);try{await navigator.clipboard.writeText(u);say('Link copied. Paste it into Shortcuts')}catch(e){prompt('Copy this link',u)}})}
+section();new MutationObserver(section).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
