@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="168">
+<meta name="abyss-version" content="169">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5338,7 +5338,7 @@ window.abyssExt={play:(items,i)=>{q=items;playX(i||0)},add:it=>{q.push(it);if(qi
 /* Discover tab */
 function addTab(){const tabs=document.querySelector('#dsc .tabs');if(!tabs||tabs.querySelector('[data-t=ext]'))return;const b=document.createElement('button');b.dataset.t='ext';b.textContent='YouTube & SoundCloud';tabs.appendChild(b);
   b.onclick=()=>{tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render(document.querySelector('#dsc .db'))}}
-setTimeout(addTab,1500);new MutationObserver(addTab).observe(document.body,{childList:true});
+
 function render(B){const SUPAURL=(typeof SUPA!=='undefined'&&SUPA.url)||'';
   B.innerHTML='<div class="dsIn"><input id="xQ" placeholder="Search YouTube, or paste a YouTube, YouTube Music or SoundCloud link" autocomplete="off"><button class="x" style="width:auto;padding:0 16px;border-radius:999px;border:0;background:#fff;color:#111;font-weight:700;cursor:pointer" id="xGo">Go</button></div><div id="xL"><div class="xNote">Search YouTube for almost any song, or paste a link from <b>YouTube</b>, <b>YouTube Music</b> or <b>SoundCloud</b>. They play in the official players inside Abyss, with their own queue.</div></div>';
   const inp=B.querySelector('#xQ'),L=B.querySelector('#xL');inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go()};B.querySelector('#xGo').onclick=go;setTimeout(()=>inp.focus(),50);
@@ -5353,6 +5353,70 @@ function render(B){const SUPAURL=(typeof SUPA!=='undefined'&&SUPA.url)||'';
       L.innerHTML=items.map((x,i)=>'<div class="dsR" data-i="'+i+'"><img class="xa" alt="" referrerpolicy="no-referrer" src="'+H(x.art||'')+'"><div class="nfo"><b>'+H(x.title)+'</b><small>'+H(x.channel)+'</small></div><button class="x" data-q="'+i+'" title="Add to queue" style="flex:none">＋</button><span class="xSrc yt">YT</span></div>').join('');
       L.querySelectorAll('.dsR').forEach(el=>el.onclick=e=>{const qb=e.target.closest('[data-q]');if(qb){e.stopPropagation();window.abyssExt.add(items[+qb.dataset.q]);return}window.abyssExt.play(items.slice(+el.dataset.i),0)})}
     catch(e){L.innerHTML='<div class="dsEmpty">Couldn\'t reach the Abyss Server for YouTube search.</div>'}}}
+})();
+
+/* ================= v169: Linked accounts in Settings: YouTube (sign in) and SoundCloud (profile link) ================= */
+(()=>{
+const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API=()=>SUPA.url+'/functions/v1/ytlink/';
+async function call(sub,qs){const t=window.__token&&await window.__token();if(!t)throw new Error('Sign in to Abyss first');
+  const r=await fetch(API()+sub+(qs?'?'+new URLSearchParams(qs):''),{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||d.error||('HTTP '+r.status));return d}
+const st=document.createElement('style');st.textContent=`
+#lkBox .lkRow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}#lkBox .lkRow:first-of-type{border-top:0}
+#lkBox .lkI{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff}
+#lkBox .lkT{flex:1;min-width:0}#lkBox .lkT b{display:block}#lkBox .lkT small{opacity:.65}
+#lkBox .lkB{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px 50px}
+#lkBox button.lk{padding:8px 14px;border-radius:999px;border:0;cursor:pointer;font-weight:700;font-size:12.5px;color:#111;background:#fff}#lkBox button.lk.g{color:#fff;background:rgba(255,255,255,.1)}
+#lkBox input.lkIn{flex:1;min-width:180px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:#fff;outline:none}
+#xLib{position:fixed;inset:0;z-index:265;display:none;align-items:center;justify-content:center;background:rgba(4,2,8,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#xLib.on{display:flex}
+#xLib .w{width:min(900px,calc(100vw - 28px));height:min(760px,calc(100vh - 50px));display:flex;flex-direction:column;border-radius:26px;overflow:hidden;color:#fff;background:var(--lg-bg,rgba(22,16,32,.88));border:var(--lg-edge,1px solid rgba(255,255,255,.18));-webkit-backdrop-filter:var(--lg-blur,blur(22px));backdrop-filter:var(--lg-blur,blur(22px))}
+#xLib .h{display:flex;align-items:center;gap:10px;padding:18px 20px 10px}#xLib .h h2{flex:1;margin:0;font:600 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#xLib .h button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+#xLib .b{flex:1;overflow:auto;padding:4px 20px 20px}#xLib .pa{display:flex;gap:8px;margin:0 0 12px}#xLib .pa button{padding:9px 16px;border-radius:999px;border:0;cursor:pointer;font-weight:700;background:#fff;color:#111}
+`;document.head.appendChild(st);
+/* a panel that lists YouTube songs */
+const L=document.createElement('div');L.id='xLib';L.innerHTML='<div class="w"><div class="h"><h2></h2><button aria-label="Close">✕</button></div><div class="b"></div></div>';document.body.appendChild(L);
+L.querySelector('.h button').onclick=()=>L.classList.remove('on');L.addEventListener('click',e=>{if(e.target===L)L.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&L.classList.contains('on')){e.stopImmediatePropagation();L.classList.remove('on')}},true);
+function showList(title,items){L.classList.add('on');L.querySelector('h2').textContent=title;const B=L.querySelector('.b');
+  if(!items.length){B.innerHTML='<div class="dsEmpty">Nothing here yet.</div>';return}
+  const list=items.map(x=>({src:'yt',id:x.id,title:x.title,channel:x.channel,art:x.art}));
+  B.innerHTML='<div class="pa"><button data-p="all">▶ Play all</button><button data-p="sh" style="background:rgba(255,255,255,.12);color:#fff">⤮ Shuffle</button></div>'+list.map((x,i)=>'<div class="dsR" data-i="'+i+'"><img class="xa" alt="" referrerpolicy="no-referrer" src="'+H(x.art||'')+'"><div class="nfo"><b>'+H(x.title)+'</b><small>'+H(x.channel||'')+'</small></div><span class="xSrc yt">YT</span></div>').join('');
+  B.querySelector('[data-p=all]').onclick=()=>abyssExt.play(list,0);B.querySelector('[data-p=sh]').onclick=()=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}abyssExt.play(a,0)};
+  B.querySelectorAll('.dsR').forEach(el=>el.onclick=()=>abyssExt.play(list.slice(+el.dataset.i),0))}
+async function showPlaylists(){L.classList.add('on');L.querySelector('h2').textContent='YouTube playlists';const B=L.querySelector('.b');B.innerHTML='<div class="dsEmpty">Loading…</div>';
+  try{const d=await call('playlists');if(!d.items.length){B.innerHTML='<div class="dsEmpty">No playlists on your YouTube account.</div>';return}
+    B.innerHTML=d.items.map((p,i)=>'<div class="dsR" data-i="'+i+'"><img class="xa" alt="" referrerpolicy="no-referrer" src="'+H(p.art||'')+'"><div class="nfo"><b>'+H(p.title)+'</b><small>'+p.count+' songs</small></div></div>').join('');
+    B.querySelectorAll('.dsR').forEach(el=>el.onclick=async()=>{const p=d.items[+el.dataset.i];B.innerHTML='<div class="dsEmpty">Loading '+H(p.title)+'…</div>';try{showList(p.title,(await call('playlist',{id:p.id})).items)}catch(e){B.innerHTML='<div class="dsEmpty">'+H(e.message)+'</div>'}})}
+  catch(e){B.innerHTML='<div class="dsEmpty">'+H(e.message)+'</div>'}}
+/* the Settings section */
+let yt={linked:false};const scUrl=()=>store.get('scProfile','');
+async function refreshYt(){try{yt=window.__acct&&window.__acct()?await call('me'):{linked:false,signedOut:true}}catch(e){yt={linked:false,err:e.message}}paint()}
+function paint(){const box=document.getElementById('lkBox');if(!box)return;const sc=scUrl();
+  box.innerHTML='<h4 style="margin:0 0 6px">Linked accounts</h4><p style="margin:0 0 8px;font-size:13px;opacity:.7">Link YouTube Music and SoundCloud to play almost any song in Abyss.</p>'+
+   '<div class="lkRow"><span class="lkI" style="background:#ff0033">YT</span><div class="lkT"><b>YouTube Music</b><small>'+(yt.linked?'Linked'+(yt.name?' as '+H(yt.name):''):yt.signedOut?'Sign in to Abyss to link it':'Your likes, playlists and YouTube search')+'</small></div>'+(yt.signedOut?'':yt.linked?'<button class="lk g" data-a="ytun">Unlink</button>':'<button class="lk" data-a="ytlink">Link</button>')+'</div>'+
+   (yt.linked?'<div class="lkB"><button class="lk" data-a="ytlikes">♥ Liked songs</button><button class="lk g" data-a="ytpl">Playlists</button><input class="lkIn" id="lkQ" placeholder="Search YouTube or paste a link"></div>':'')+
+   '<div class="lkRow"><span class="lkI" style="background:#ff5500">SC</span><div class="lkT"><b>SoundCloud</b><small>'+(sc?'Linked: '+H(sc.replace(/^https?:\/\/(www\.)?/,'')):'Paste your SoundCloud profile link')+'</small></div>'+(sc?'<button class="lk g" data-a="scun">Unlink</button>':'')+'</div>'+
+   (sc?'<div class="lkB"><button class="lk" data-a="sclikes">♥ My likes</button><button class="lk g" data-a="scme">My tracks</button><button class="lk g" data-a="scsets">My playlists</button><input class="lkIn" id="lkS" placeholder="Paste any SoundCloud link"></div>':'<div class="lkB"><input class="lkIn" id="lkP" placeholder="https://soundcloud.com/yourname"><button class="lk" data-a="sclink">Link</button></div>');
+  const ent=(id,fn)=>{const i=box.querySelector(id);if(i)i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fn(i.value.trim())}};
+  ent('#lkQ',async v=>{if(!v)return;const l=abyssExt.fromLink(v);if(l){abyssExt.play([l],0);return}L.classList.add('on');L.querySelector('h2').textContent='YouTube: '+v;L.querySelector('.b').innerHTML='<div class="dsEmpty">Searching…</div>';try{showList('YouTube: '+v,(await call('search',{q:v})).items)}catch(e){L.querySelector('.b').innerHTML='<div class="dsEmpty">'+H(e.message)+'</div>'}});
+  ent('#lkS',v=>{const l=abyssExt.fromLink(v);if(l)abyssExt.play([l],0);else toast('That isn\'t a SoundCloud link')});
+  ent('#lkP',v=>link(v));
+  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a))}
+function link(v){v=String(v||'').trim().split('?')[0].replace(/\/+$/,'');if(!/^https?:\/\/(www\.|m\.)?soundcloud\.com\/[^\/]+$/i.test(v)){toast('Paste your profile link, like soundcloud.com/yourname');return}store.set('scProfile',v.replace(/^http:/,'https:'));toast('SoundCloud linked');paint()}
+async function act(a){const sc=scUrl();
+  if(a==='ytlink'){try{const d=await call('start');try{if(typeof openExt==='function')await openExt(d.url);else window.open(d.url,'_blank')}catch(x){window.open(d.url,'_blank')}toast('Finish linking in your browser, then come back');let n=0;const iv=setInterval(async()=>{if(++n>60)return clearInterval(iv);await refreshYt();if(yt.linked){clearInterval(iv);toast('YouTube linked')}},4000)}catch(e){toast('Couldn\'t start linking ('+e.message+')')}}
+  else if(a==='ytun'){if(!await ask('Unlink YouTube from Abyss?',{ok:'Unlink'}))return;try{await call('unlink')}catch(e){}refreshYt()}
+  else if(a==='ytlikes'){showList('Liked on YouTube',[]);L.querySelector('.b').innerHTML='<div class="dsEmpty">Loading…</div>';try{showList('Liked on YouTube',(await call('liked')).items)}catch(e){L.querySelector('.b').innerHTML='<div class="dsEmpty">'+H(e.message)+'</div>'}}
+  else if(a==='ytpl')showPlaylists();
+  else if(a==='sclink')link((document.getElementById('lkP')||{}).value);
+  else if(a==='scun'){store.set('scProfile','');paint()}
+  else if(a==='sclikes')abyssExt.play([{src:'sc',url:sc+'/likes',title:'Your SoundCloud likes'}],0);
+  else if(a==='scme')abyssExt.play([{src:'sc',url:sc+'/tracks',title:'Your SoundCloud tracks'}],0);
+  else if(a==='scsets')abyssExt.play([{src:'sc',url:sc+'/sets',title:'Your SoundCloud playlists'}],0)}
+function mount(){const anchor=document.getElementById('mvSet')||document.getElementById('offBox');if(!anchor||document.getElementById('lkBox'))return;const d=document.createElement('div');d.id='lkBox';d.className=anchor.className;anchor.after(d);paint();refreshYt()}
+mount();new MutationObserver(()=>mount()).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bSet'))setTimeout(refreshYt,200)});
 })();
 </script>
 </body>

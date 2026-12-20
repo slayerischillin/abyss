@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 169,
+   "title": "Patch Note #32",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Linked accounts in Settings: link YouTube Music and SoundCloud",
+    "YouTube Music: play your liked songs and playlists, and search YouTube with your account",
+    "SoundCloud: link your profile to play your likes, tracks and playlists",
+    "YouTube & SoundCloud moved out of Discover"
+   ]
+  },
+  {
    "version": 168,
    "title": "Patch Note #31",
    "date": "Dec 19, 2026",
