@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="186">
+<meta name="abyss-version" content="187">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5262,8 +5262,8 @@ const vid=mv.querySelector('video'),chip=document.createElement('button');chip.i
 const rm=document.createElement('button');rm.id='rmChip';rm.type='button';rm.title='Play the remaster';rm.setAttribute('aria-label','Play the remaster');rm.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';rm.hidden=true;(function place(){const st=document.getElementById('cStudio');if(st){const v=document.getElementById('cVer');(v||st).after(rm)}else setTimeout(place,500)})();
 let mvFor='',mvOff=store.get('mvOff',false);
 chip.addEventListener('pointerdown',e=>e.stopPropagation());chip.onclick=e=>{e.stopPropagation();mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
-let bgW=null;const bgCmd=(c,v)=>{try{bgW&&bgW.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
-addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!bgW||e.source!==bgW)return;if(d.ev==='ready'){bgCmd('seek',audio.currentTime||0);if(audio.paused)bgCmd('pause');mv.classList.add('on');document.body.classList.add('mvOn')}else if(d.ev==='error')stopMv()});
+let bgW=null,bgHide=0;const bgCmd=(c,v)=>{try{bgW&&bgW.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
+addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!bgW||e.source!==bgW)return;/* the background video only shows while the real video is playing (state 1), so ads, which report other states, stay hidden behind the visualizer */if(d.ev==='ready'){bgCmd('seek',audio.currentTime||0);if(audio.paused)bgCmd('pause')}else if(d.ev==='state'){clearTimeout(bgHide);if(d.data===1){if(!mv.classList.contains('on'))bgCmd('seek',audio.currentTime||0);mv.classList.add('on');document.body.classList.add('mvOn')}else if(d.data!==2)bgHide=setTimeout(()=>{mv.classList.remove('on');document.body.classList.remove('mvOn')},d.data===3?1500:0)}else if(d.ev==='error')stopMv()});
 const mvNorm=x=>String(x||'').toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 const mvSong=x=>{let v=String(x||'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ');if(v.includes(' - '))v=v.slice(v.indexOf(' - ')+3);return mvNorm(v.replace(/&/g,' and ').replace(/\b(feat|ft)\.?\s.*$/i,'').replace(/juice\s*wrld/ig,' ').replace(/["“”‘’']/g,''))};
 async function mvYt(t){const name=mvSong(titleOf(t));if(!name)return'';const c=store.get('mvYt2',{}),h=c[name];if(h&&(h.id||Date.now()-h.at<864e5))return h.id;

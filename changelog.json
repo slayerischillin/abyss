@@ -1,6 +1,14 @@
 {
  "versions": [
   {
+   "version": 187,
+   "title": "Patch Note #49",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Background music videos stay hidden while YouTube plays an ad: you see the visualizer instead, and the video fades in once the real video starts, synced to the song"
+   ]
+  },
+  {
    "version": 186,
    "title": "Patch Note #48",
    "date": "Dec 20, 2026",
