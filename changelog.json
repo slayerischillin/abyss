@@ -1,6 +1,21 @@
 {
  "versions": [
   {
+   "version": 194,
+   "title": "Patch Note #56",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Phones: brand new portrait layout. Tab bar with Home, Search, Library, Lyrics and More; the player sits right above it",
+    "Home: date, clock, cover and controls stacked so nothing overlaps",
+    "Library tab: Liked, Recently played, Most played, Local files and your playlists as chips",
+    "More: every other feature, with names",
+    "Full player is solid now, with the cover blurred behind it",
+    "Phone apps are locked to portrait (new IPA and Android build)",
+    "Phones: Juice WRLD songs, search and YouTube Music now load through the phone's own connection",
+    "Artist cards in the full player show each artist's Spotify profile picture"
+   ]
+  },
+  {
    "version": 193,
    "title": "Patch Note #55",
    "date": "Dec 20, 2026",

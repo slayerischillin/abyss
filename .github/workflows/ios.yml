@@ -34,6 +34,14 @@ jobs:
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PLIST" || true
+          # portrait only, on iPhone and iPad
+          for K in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do
+            /usr/libexec/PlistBuddy -c "Delete :$K" "$PLIST" || true
+            /usr/libexec/PlistBuddy -c "Add :$K array" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :$K:0 string UIInterfaceOrientationPortrait" "$PLIST"
+          done
+          /usr/libexec/PlistBuddy -c "Delete :UIRequiresFullScreen" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Abyss" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Abyss" "$PLIST"
           # Tell iOS this is a music app, so sound keeps playing on the home screen and with the screen locked
           AD=ios/App/App/AppDelegate.swift
