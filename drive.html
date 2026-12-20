@@ -53,7 +53,16 @@ const DRIVE='<div class="drv"><svg viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.8
 const esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function confetti(){const c=['#a66bff','#ff5fb4','#fff','#7fd1ff'];for(let i=0;i<46;i++){const d=document.createElement('i');d.className='cf';const a=Math.random()*6.283,r=160+Math.random()*260;
   d.style.cssText='background:'+c[i%4]+';--x:'+Math.cos(a)*r+'px;--y:'+(Math.sin(a)*r-120)+'px;--r:'+(Math.random()*720-360)+'deg;animation-delay:'+Math.random()*.15+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}}
-if(ok){
+const isYt=/youtube/i.test(msg),ytOk=/^YouTube is linked/i.test(msg);
+const YTI='<div class="drv"><img alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Youtube_Music_icon.svg/1280px-Youtube_Music_icon.svg.png"></div>';
+if(ytOk){const who=(msg.match(/linked as (.+?)\./i)||[])[1];
+  m.innerHTML=YTI+'<div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>YouTube Music linked</h1><p>'+(who?'Signed in as <b>'+esc(who)+'</b>. ':'')+'Your likes and playlists are ready in Abyss.</p>'+
+    '<ul class="steps"><li><b>1</b>Go back to Abyss</li><li><b>2</b>Open Settings, then Linked accounts</li><li><b>3</b>Tap Liked songs or Playlists</li></ul>'+
+    '<button id="x">Close this tab</button><p class="sub">You only have to do this once.</p>';
+  confetti();document.getElementById('x').onclick=()=>{try{window.close()}catch(e){}setTimeout(()=>{document.getElementById('x').textContent='You can close this tab now'},300)};
+}else if(isYt){
+  m.innerHTML=YTI+'<div class="bad"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></div><h1>Couldn\'t link YouTube Music</h1><p class="err">'+esc(msg)+'</p><p>Go back to Abyss and tap Link again in Settings.</p>';
+}else if(ok){
   m.innerHTML=DRIVE+'<div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>Google Drive connected</h1><p>Your Lil Uzi Vert folders are linked to Abyss.</p>'+
     '<ul class="steps"><li><b>1</b>Go back to Abyss</li><li><b>2</b>Open the Lil Uzi Vert playlist</li><li><b>3</b>Songs fill in over a minute or two</li></ul>'+
     '<button id="x">Close this tab</button><p class="sub">You only have to do this once.</p>';
