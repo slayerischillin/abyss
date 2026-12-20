@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, nativeTheme, ipcMain, net } = require('electron');
+const { app, BrowserWindow, shell, nativeTheme, ipcMain, net, session } = require('electron');
 const path = require('path'), fs = require('fs');
 nativeTheme.themeSource = 'dark';
 
@@ -90,6 +90,27 @@ ipcMain.on('mini', (e, on, size) => { const w = BrowserWindow.fromWebContents(e.
 ipcMain.on('win', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
   if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize(); else if (a === 'close') w.close(); });
 /* choices made in AbyssSetup.exe (setup.json next to Abyss.exe), applied by the player on first launch */
+// ---- YouTube / Spotify sign-in: a login window in the same session as Abyss, so the YouTube and Spotify players inside Abyss use the user's own account (Premium = no ads, Spotify = full songs)
+const SIGNIN = {
+  youtube: { url: 'https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/'), domain: 'youtube.com', cookie: 'LOGIN_INFO', done: /^https:\/\/(www|music)\.youtube\.com\//, clear: ['youtube.com', 'google.com'] },
+  spotify: { url: 'https://accounts.spotify.com/login?continue=' + encodeURIComponent('https://open.spotify.com/'), domain: 'spotify.com', cookie: 'sp_dc', done: /^https:\/\/open\.spotify\.com\//, clear: ['spotify.com'] }
+};
+// Google refuses sign-in when the browser names itself "Electron", so the login window shows the plain Chrome version this app runs on
+const plainUA = () => session.defaultSession.getUserAgent().replace(/\s(Electron|abyss)\/\S+/gi, '');
+const signedIn = async k => (await session.defaultSession.cookies.get({ domain: SIGNIN[k].domain, name: SIGNIN[k].cookie })).length > 0;
+ipcMain.handle('signin-status', async () => ({ youtube: await signedIn('youtube'), spotify: await signedIn('spotify') }));
+ipcMain.handle('signout', async (e, k) => { const c = SIGNIN[k]; if (!c) return false;
+  for (const d of c.clear) for (const ck of await session.defaultSession.cookies.get({ domain: d })) await session.defaultSession.cookies.remove((ck.secure ? 'https://' : 'http://') + ck.domain.replace(/^\./, '') + ck.path, ck.name).catch(() => {});
+  return true; });
+ipcMain.handle('signin', (e, k) => new Promise(resolve => { const c = SIGNIN[k]; if (!c) return resolve(false);
+  const w = new BrowserWindow({ width: 520, height: 720, parent: BrowserWindow.fromWebContents(e.sender) || undefined, title: 'Sign in', autoHideMenuBar: true, backgroundColor: '#ffffff', webPreferences: { contextIsolation: true, sandbox: true } });
+  w.webContents.setUserAgent(plainUA());
+  w.webContents.setWindowOpenHandler(({ url }) => { w.loadURL(url); return { action: 'deny' }; });
+  const check = async url => { if (c.done.test(url) && await signedIn(k)) w.close(); };
+  w.webContents.on('did-navigate', (ev, url) => check(url)); w.webContents.on('did-navigate-in-page', (ev, url) => check(url));
+  w.on('closed', () => signedIn(k).then(resolve, () => resolve(false)));
+  w.loadURL(c.url);
+}));
 ipcMain.handle('setup-get', () => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(process.execPath), 'setup.json'), 'utf8')); } catch { return null; } });
 ipcMain.handle('upd-get', () => ({ feed: feed(), version: curVer() }));
 ipcMain.handle('upd-set', (e, f) => { const c = readCfg(); c.feed = String(f || '').trim(); writeCfg(c); checkUpdate(BrowserWindow.fromWebContents(e.sender), true); return feed(); });

@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 189,
+   "title": "Patch Note #51",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Sign in to YouTube and Spotify from Settings. YouTube Premium means no ads on YouTube Music songs, and Spotify plays full songs instead of 30-second previews",
+    "Needs the Abyss 1.3 desktop app (new portable download)"
+   ]
+  },
+  {
    "version": 188,
    "title": "Patch Note #50",
    "date": "Dec 20, 2026",

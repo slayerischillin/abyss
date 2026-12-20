@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld('abyssWin', {
   close: () => ipcRenderer.send('win', 'close'),
   setup: () => ipcRenderer.invoke('setup-get'),
   mini: (on, size) => ipcRenderer.send('mini', !!on, size || 'bar'),
+  signin: k => ipcRenderer.invoke('signin', k),
+  signout: k => ipcRenderer.invoke('signout', k),
+  signinStatus: () => ipcRenderer.invoke('signin-status'),
   onState: fn => ipcRenderer.on('win-state', (_, s) => fn(s)),
   rpc: msg => ipcRenderer.send('rpc', msg),
   upd: {
