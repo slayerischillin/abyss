@@ -67,6 +67,22 @@ function create() {
     if (i.control && i.shift && i.key.toLowerCase() === 'i') win.webContents.toggleDevTools();
   });
 }
+// miniplayer: the main window shrinks into a small always-on-top player and back
+const miniOf = new WeakMap();
+ipcMain.on('mini', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
+  if (on && !miniOf.has(w)) {
+    miniOf.set(w, { b: w.getBounds(), max: w.isMaximized(), full: w.isFullScreen() });
+    if (w.isFullScreen()) w.setFullScreen(false); if (w.isMaximized()) w.unmaximize();
+    const a = require('electron').screen.getDisplayMatching(w.getBounds()).workArea;
+    w.setMinimumSize(300, 96); w.setBounds({ width: 380, height: 116, x: a.x + a.width - 400, y: a.y + a.height - 136 });
+    w.setAlwaysOnTop(true, 'floating'); w.setVisibleOnAllWorkspaces(true);
+  } else if (!on && miniOf.has(w)) {
+    const m = miniOf.get(w); miniOf.delete(w);
+    w.setAlwaysOnTop(false); w.setVisibleOnAllWorkspaces(false); w.setMinimumSize(900, 600); w.setBounds(m.b);
+    if (m.max) w.maximize(); if (m.full) w.setFullScreen(true);
+  }
+  w.webContents.send('win-state', { max: w.isMaximized(), full: w.isFullScreen(), mini: miniOf.has(w) });
+});
 ipcMain.on('win', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
   if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize(); else if (a === 'close') w.close(); });
 ipcMain.handle('upd-get', () => ({ feed: feed(), version: curVer() }));

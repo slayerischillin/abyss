@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 184,
+   "title": "Patch Note #46",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Miniplayer: a button next to the speed control shrinks Abyss into a small player that stays on top of other windows, with cover, title, artist, the current lyric line, like, previous, play and next. Click the corner arrows or press Esc to go back (needs the Abyss 1.2 desktop app)",
+    "The YouTube player button now lives in the player bar next to the heart, and glows red with an AD badge while an ad plays",
+    "The ad label matches the rest of Abyss"
+   ]
+  },
+  {
    "version": 183,
    "title": "Patch Note #45",
    "date": "Dec 20, 2026",
