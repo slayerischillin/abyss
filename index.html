@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="179">
+<meta name="abyss-version" content="180">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5452,8 +5452,24 @@ setInterval(()=>{const L=document.getElementById('lyrTab');if(!L)return;const t=
 
 /* ================= v175: YouTube Music songs in normal search (strictly YouTube Music: the server keeps only "Artist - Topic" uploads) ================= */
 (()=>{
+/* YouTube Music's own search, called straight from the app (the desktop and phone apps aren't limited by browser CORS);
+   used when Abyss Server is old or offline, so search never depends on a server restart */
+const YC={client:{clientName:'WEB_REMIX',clientVersion:'1.20241211.01.00',hl:'en',gl:'US'}};
+const ytx=c=>((c&&c.musicResponsiveListItemFlexColumnRenderer&&c.musicResponsiveListItemFlexColumnRenderer.text&&c.musicResponsiveListItemFlexColumnRenderer.text.runs)||[]);
+function ywalk(o,out,conts,videos){if(!o||typeof o!=='object')return;
+  if(o.musicResponsiveListItemRenderer){const r=o.musicResponsiveListItemRenderer,t=ytx(r.flexColumns&&r.flexColumns[0]),m=ytx(r.flexColumns&&r.flexColumns[1]);
+    const id=(r.playlistItemData&&r.playlistItemData.videoId)||(t[0]&&t[0].navigationEndpoint&&t[0].navigationEndpoint.watchEndpoint&&t[0].navigationEndpoint.watchEndpoint.videoId);
+    const parts=m.map(x=>x.text).join('').split(' • '),th=(((r.thumbnail||{}).musicThumbnailRenderer||{}).thumbnail||{}).thumbnails||[];
+    if(id&&t[0])out.push({id,title:t[0].text,channel:parts[0]||'',[videos?'views':'album']:parts.length>2?parts[1]:'',length:parts[parts.length-1]||'',art:(th[th.length-1]||{}).url||''});return}
+  if(o.nextContinuationData)conts.push(o.nextContinuationData.continuation);for(const k in o)ywalk(o[k],out,conts,videos)}
+async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=null;
+  for(let n=0;n<(videos?1:3);n++){const r=await fetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false'+(cont?'&ctoken='+cont+'&continuation='+cont+'&type=next':''),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
+    if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
+  items.ytm=true;return items}
 async function ytFind(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
-  try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(!d.setup&&!d.error){const a=d.items||[];a.ytm=!!d.ytm;return a}}catch(e){}
+  try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(d.ytm){const a=d.items||[];a.ytm=true;return a}}catch(e){}
+  try{const a=await ytmDirect(q,kind==='mv');if(a.length)return a}catch(e){}
   try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});if(!r.ok)return null;const d=await r.json(),a=d.items||[];a.ytm=!!d.ytm;return a}catch(e){return null}}
 window.abyssYtFind=ytFind;
 const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff}';document.head.appendChild(st);

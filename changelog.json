@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 180,
+   "title": "Patch Note #42",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music search shows every song for any artist, not just Juice WRLD (about 50 per search)",
+    "Search now works even when Abyss Server is outdated or offline: the app asks YouTube Music directly"
+   ]
+  },
+  {
    "version": 179,
    "title": "Patch Note #41",
    "date": "Dec 20, 2026",
