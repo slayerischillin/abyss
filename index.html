@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="185">
+<meta name="abyss-version" content="186">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1753,7 +1753,8 @@ const clean=x=>(x||'').replace(tagRe,'').replace(/\s+/g,' ').trim();
 let nm=store.get('nm',{});
 function namesOf(t){if(t&&t.raw&&t.raw.category==='session_edit')return[titleOf(t)];const s=t.raw,seen=new Set();return[s.name,...(s.track_titles||[]),fileName(t.path)].map(clean).filter(x=>{const k=x.toLowerCase();if(x.length<2||seen.has(k))return false;seen.add(k);return true})}
 const POPULAR=new Set(['smile','in my head','muddy','takeover','wraith','friends die','already dead','run','armed and dangerous','lean wit me','lose my mind','time','bel-air','chasing the dragon','compromise','pokemon','pokémon','codependent','hypnotic','runaway','dome','facetious','franklin','adore you','i go hard','toxic humans','never switch','westin','biscotti','bonjour','red moonlight','do the most','lovers lane','flintstones','haunted by real life','slenderman','tales of the toxic','nintendo','rich and blind','cigarettes','righteous','wishing well','bad energy','conversations','burn','fighting demons','party by myself','doom','girl of my dreams','man of the year','rockstar status','feline','black and white','hate me',"life's a mess",'come & go','lucid dreams','all girls are the same','legends','robbery','empty','wasted','ring ring','hear me calling','bandit','sometimes','go hard']);
-function titleOf(t){if(nm[t.id])return nm[t.id];const s=t.raw;if(s.uzi||s.yt)return s.name;if(s.category==='session_edit')return (typeof seNames!=='undefined'&&seNames[s.path])||String(s.name).replace(/\s*[\[(]\s*(session\s*edit|sessions?)\s*[\])]\s*/ig,' ').replace(/\s{2,}/g,' ').trim();
+function titleOf(t){const v=titleOf0(t);return typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v}
+function titleOf0(t){if(nm[t.id])return nm[t.id];const s=t.raw;if(s.uzi||s.yt)return s.name;if(s.category==='session_edit')return (typeof seNames!=='undefined'&&seNames[s.path])||String(s.name).replace(/\s*[\[(]\s*(session\s*edit|sessions?)\s*[\])]\s*/ig,' ').replace(/\s{2,}/g,' ').trim();
   if(cfg.names==='site')return s.name;if(cfg.names==='file')return fileName(t.path)||s.name;
   if(s.category==='released'&&s.name)return clean(s.name)||s.name;
   const all=namesOf(t),pop=all.find(x=>POPULAR.has(x.toLowerCase()));if(pop)return pop;
@@ -1763,7 +1764,7 @@ function cycleName(){const t=cur();if(!t)return;const all=namesOf(t);if(all.leng
 function akaOf(t){const s=t.raw,m=titleOf(t).toLowerCase();
   return[s.name,...(s.track_titles||[]),fileName(t.path)].filter((x,i,a)=>x&&x.toLowerCase()!==m&&a.findIndex(y=>y&&y.toLowerCase()===x.toLowerCase())===i).slice(0,3).join(' / ')}
 const isSC=t=>!t.raw.local&&/sound\s*cloud|\bjute\b|juice\s*the\s*kidd/i.test([(t.raw.era&&t.raw.era.name)||'',t.raw.album||''].join(' '));
-const artistOf=t=>t.raw.yt?(ytArtist(t.raw)||'YouTube Music'):t.raw.local||t.raw.uzi?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
+const artistOf=t=>String(artistOf0(t)).replace(/xxxtentacion/gi,'XXXTENTAMID');const artistOf0=t=>t.raw.yt?(ytArtist(t.raw)||'YouTube Music'):t.raw.local||t.raw.uzi?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
 const ytArtist=r=>String(r.artist||'').replace(/\s-\sTopic$/,'');
 const subOf=t=>{if(t.raw.yt){const a=ytArtist(t.raw),al=t.raw.album&&t.raw.album!=='YouTube Music'&&t.raw.album!==t.raw.name?t.raw.album:'';return [a,al].filter(Boolean).join(' · ')||'YouTube Music'}if(isSC(t))return 'JuiceTheKidd';return (t.raw.era&&t.raw.era.name)||t.raw.album||t.raw.category||''};
 const coverOf=t=>covers[t.id]!==undefined?(covers[t.id]||t.art):t.art;
@@ -5468,7 +5469,12 @@ async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=nul
       body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
     if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
   items.ytm=true;return items}
-async function ytFind(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
+const X_RE=/x{3}tentacion|\bxxx\b/i,X_OK=/juice\s*wrld|kodak\s*black/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
+const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(!X_RE.test(t+' '+c)||X_OK.test(t+' '+c))return false;const k=t.toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9]/g,'');return!X_SONGS.has(k)};
+const xMid=v=>typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v;
+window.abyssXBanned=xBanned;window.abyssXMid=xMid;
+async function ytFind(q,kind){const r=await ytFind0(q,kind);if(!r)return r;const o=r.filter(x=>!xBanned(x)).map(x=>Object.assign({},x,{title:xMid(x.title),channel:xMid(x.channel)}));o.ytm=r.ytm;return o}
+async function ytFind0(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
   try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(d.ytm){const a=d.items||[];a.ytm=true;return a}}catch(e){}
   try{const a=await ytmDirect(q,kind==='mv');if(a.length)return a}catch(e){}
   try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});if(!r.ok)return null;const d=await r.json(),a=d.items||[];a.ytm=!!d.ytm;return a}catch(e){return null}}
@@ -5538,7 +5544,7 @@ def('playbackRate',{get(){return B.playbackRate.get.call(audio)},set(v){B.playba
 audio.play=function(){if(!on)return oPlay();want=true;st.ended=false;if(st.paused){st.paused=false;fire('play')}cmd('play');if(ys!==1)adWatch();return Promise.resolve()};
 audio.pause=function(){if(!on)return oPause();want=false;clearTimeout(adT);if(!st.paused){st.paused=true;fire('pause')}cmd('pause')};
 /* YouTube songs from Settings (liked songs, playlists, search) also go to the main player; SoundCloud keeps its own */
-const ext=window.abyssExt;if(ext){const p0=ext.play;ext.play=(items,i)=>{if(items&&items.length&&items.every(x=>x.src==='yt')){queue=items.map(window.abyssYtTrack);play(i||0)}else p0(items,i)}}
+const ext=window.abyssExt;if(ext){const p0=ext.play;ext.play=(items,i)=>{if(items&&items.length&&items.every(x=>x.src==='yt')){const pk=items[i||0];if(window.abyssXBanned(pk))return;items=items.filter(x=>!window.abyssXBanned(x));i=items.indexOf(pk);queue=items.map(window.abyssYtTrack);play(i||0)}else p0(items,i)}}
 })();
 
 /* ================= v185: miniplayer (desktop app 1.2+): the window becomes a small always-on-top player.

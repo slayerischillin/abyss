@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 186,
+   "title": "Patch Note #48",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "XXXTENTAMID is banned: his songs no longer show up in YouTube Music search or play",
+    "Still allowed: songs with Juice WRLD or Kodak Black, plus Bad Vibes Forever, Ex Bitch, A Ghetto Christmas Carol and Freddy Vs Jason",
+    "His name now shows as XXXTENTAMID everywhere"
+   ]
+  },
+  {
    "version": 185,
    "title": "Patch Note #47",
    "date": "Dec 20, 2026",
