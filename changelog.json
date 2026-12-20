@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 168,
+   "title": "Patch Note #31",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "YouTube and SoundCloud in Abyss: open Discover (D), then YouTube & SoundCloud",
+    "Search YouTube for almost any song, or paste a YouTube, YouTube Music or SoundCloud link",
+    "They play in a mini player with its own queue; Abyss pauses while they play and the other way around"
+   ]
+  },
+  {
    "version": 167,
    "title": "Patch Note #30",
    "date": "Dec 19, 2026",
