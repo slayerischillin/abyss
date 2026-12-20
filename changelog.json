@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 157,
+   "title": "Patch Note #20",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Wrapped is now a yearly event: it opens November 20 and stays for 15 days",
+    "Every year gets its own Wrapped edition with a new look, starting with Neon Abyss in 2027 (15 editions in total)",
+    "Your listening history is kept by year, so every Wrapped covers your whole year",
+    "Outside Wrapped season, pressing W tells you how many days are left"
+   ]
+  },
+  {
    "version": 156,
    "title": "Patch Note #19",
    "date": "Dec 19, 2026",

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="156">
+<meta name="abyss-version" content="157">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4510,8 +4510,32 @@ const _rl=renderList;renderList=function(){_rl.apply(this,arguments);try{let w=$
 setInterval(()=>{if(radio&&queue!==radio.queue)radio=null},2000);
 window.abyssHome={stations,dailyMixes,startStation,smart:()=>smart,topEras};
 })();
-/* ================= v150: Abyss Wrapped, every month (plus the whole year) ================= */
+/* ================= v157: Abyss Wrapped, once a year (Nov 20 to Dec 4), a new look every year ================= */
 (()=>{
+/* 15 Wrapped themes, one per year (2027 is #1, then they cycle every 15 years) */
+const THEMES=[
+ {name:'Neon Abyss',font:'"Barlow Condensed",sans-serif',fx:'grid',pal:[['#7b2ff7','#f107a3','#00d2ff'],['#ff2e63','#7b2ff7','#00f5d4'],['#00d2ff','#f107a3','#7b2ff7'],['#f107a3','#ffd400','#7b2ff7']]},
+ {name:'Midnight Bloom',font:'Georgia,"Times New Roman",serif',fx:'petals',pal:[['#ff7eb3','#7a5cff','#ffd6e8'],['#c471f5','#fa71cd','#ffe29f'],['#ff9a9e','#a18cd1','#fbc2eb'],['#fa709a','#fee140','#a18cd1']]},
+ {name:'Solar Flare',font:'Impact,"Arial Black",sans-serif',fx:'rays',pal:[['#ff512f','#f09819','#ffd200'],['#f12711','#f5af19','#ff0080'],['#ff8008','#ffc837','#ff2e63'],['#ee0979','#ff6a00','#ffd200']]},
+ {name:'Deep Ocean',font:'"Trebuchet MS",sans-serif',fx:'waves',pal:[['#00c6ff','#0072ff','#00f5d4'],['#43cea2','#185a9d','#00d2ff'],['#1cb5e0','#000851','#00f5d4'],['#2bc0e4','#00f5d4','#4776e6']]},
+ {name:'Toxic',font:'"Courier New",monospace',fx:'scan',pal:[['#39ff14','#00ff9d','#b6ff00'],['#a8ff78','#78ffd6','#39ff14'],['#00ff87','#60efff','#b6ff00'],['#c6ff00','#39ff14','#00d2ff']]},
+ {name:'Velvet Gold',font:'Didot,"Bodoni MT",Georgia,serif',fx:'glitter',pal:[['#d4af37','#8a2be2','#f7e7a1'],['#c9a227','#5b247a','#ffe08a'],['#e6c068','#3a1c71','#d4af37'],['#ffd86f','#8e2de2','#c9a227']]},
+ {name:'Arctic',font:'"Segoe UI",system-ui,sans-serif',fx:'snow',pal:[['#a1c4fd','#c2e9fb','#ffffff'],['#89f7fe','#66a6ff','#e0f7ff'],['#b6fbff','#83a4d4','#ffffff'],['#e0eafc','#a1c4fd','#89f7fe']]},
+ {name:'Crimson',font:'"Barlow Condensed",sans-serif',fx:'smoke',pal:[['#e52d27','#b31217','#ff6b6b'],['#cb2d3e','#ef473a','#ff9a8b'],['#ff0844','#b31217','#ffb199'],['#c31432','#ff4b2b','#240b36']]},
+ {name:'Retro Tape',font:'"Arial Black",sans-serif',fx:'stripes',pal:[['#ff6b35','#f7c548','#2ec4b6'],['#ef476f','#ffd166','#06d6a0'],['#f9844a','#f9c74f','#43aa8b'],['#ff595e','#ffca3a','#1982c4']]},
+ {name:'Starlight',font:'Georgia,serif',fx:'stars',pal:[['#5f2c82','#49a09d','#fff6b7'],['#360033','#0b8793','#ffffff'],['#2b5876','#4e4376','#fff6b7'],['#1f1c2c','#928dab','#ffffff']]},
+ {name:'Candy',font:'"Comic Sans MS","Trebuchet MS",sans-serif',fx:'bubbles',pal:[['#ff9ff3','#feca57','#48dbfb'],['#ff6b9d','#c44dff','#ffe66d'],['#f8a5c2','#63cdda','#f7d794'],['#ff7eb3','#7afcff','#feff9c']]},
+ {name:'Monochrome',font:'Helvetica,Arial,sans-serif',fx:'grain',pal:[['#ffffff','#777777','#d9d9d9'],['#e0e0e0','#3a3a3a','#ffffff'],['#bdbdbd','#ffffff','#5a5a5a'],['#ffffff','#999999','#2b2b2b']]},
+ {name:'Aurora',font:'"Trebuchet MS",sans-serif',fx:'aurora',pal:[['#00f260','#0575e6','#a770ef'],['#43e97b','#38f9d7','#7f00ff'],['#00c9ff','#92fe9d','#a770ef'],['#4facfe','#00f2fe','#43e97b']]},
+ {name:'Inferno',font:'Impact,sans-serif',fx:'embers',pal:[['#ff4e00','#ec9f05','#8b0000'],['#f83600','#f9d423','#3a0000'],['#ff0000','#ff7b00','#ffd000'],['#e44d26','#f16529','#7a0000']]},
+ {name:'Dreamscape',font:'"Palatino Linotype",Palatino,serif',fx:'orbs',pal:[['#a18cd1','#fbc2eb','#8fd3f4'],['#cd9cf2','#f6f3ff','#84fab0'],['#fccb90','#d57eeb','#a6c1ee'],['#e0c3fc','#8ec5fc','#fbc2eb']]}];
+const themeOf=y=>{const i=((+y-2027)%15+15)%15;return Object.assign({n:i+1},THEMES[i])};
+/* Wrapped opens Nov 20 and stays for 15 days (through Dec 4). Admins can open it any time. */
+const WIN_START=[10,20],WIN_DAYS=15;
+function windowOf(y){const s=new Date(y,WIN_START[0],WIN_START[1]);return{start:s,end:new Date(s.getTime()+WIN_DAYS*864e5)}}
+function availableNow(){const n=new Date(),w=windowOf(n.getFullYear());return n>=w.start&&n<w.end}
+const isAdm=()=>{try{return !!(window.abyssAdmin&&abyssAdmin.isAdmin())}catch(e){return false}};
+
 const YEAR=new Date().getFullYear();
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const mKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
@@ -4531,24 +4555,26 @@ audio.addEventListener('timeupdate',()=>{const t=cur();if(!t||audio.paused){last
   if(!inst.counted&&inst.s>=30){inst.counted=true;so.n++;try{so.raw=JSON.parse(JSON.stringify(t.raw))}catch(x){so.raw=t.raw}}
   if(++dirty>20){dirty=0;save()}});
 audio.addEventListener('loadstart',()=>{inst={key:'',s:0,counted:false}});
-function save(){const ks=Object.keys(M).sort();while(ks.length>24)delete M[ks.shift()];store.set('listen',L);store.set('listenM',M)}
+function save(){const ks=Object.keys(M).sort();while(ks.length>180)delete M[ks.shift()];store.set('listen',L);store.set('listenM',M)}
 addEventListener('beforeunload',save);
 audio.addEventListener('seeking',()=>lastT=null);
 const secs=x=>{const a=String(x||'').split(':').map(Number);return a.length>1&&a.every(n=>!isNaN(n))?a.reduce((s,n)=>s*60+n,0):0};
 const okRaw=r=>r&&!(r.unleaked&&!r.uzi);
 /* which Wrapped: the month that just ended (for the first week of a month), otherwise this month so far */
-function periods(){const now=new Date(),cur=mKey(now),pd=new Date(now.getFullYear(),now.getMonth()-1,1),prev=mKey(pd);
-  const has=k=>M[k]&&Object.values(M[k].songs).some(x=>x.n>0);
-  const ks=new Set(Object.keys(M).filter(has));ks.add(cur);
-  const list=[...ks].sort().reverse().map(k=>({key:k,label:mName(k)+(k.slice(0,4)!==String(now.getFullYear())?' '+k.slice(0,4):''),current:k===cur}));
-  list.push({key:'year',label:'All of '+now.getFullYear()});
-  const def=now.getDate()<=7&&has(prev)?prev:cur;return{list,def}}
-function stats(period){period=period||periods().def;const now=new Date(),isYear=period==='year',b=!isYear&&M[period];
+function periods(){const now=new Date(),cy=now.getFullYear();
+  const ys=new Set(Object.keys(M).filter(k=>Object.values(M[k].songs).some(x=>x.n>0)).map(k=>+k.slice(0,4)));ys.add(cy);
+  if(isAdm())for(let y=2027;y<=2041;y++)ys.add(y);
+  const list=[...ys].sort((a,b)=>b-a).map(y=>({key:'Y'+y,label:String(y),current:y===cy&&!availableNow()&&now<windowOf(cy).start}));
+  return{list,def:'Y'+cy}}
+function yearBucket(y){const out={total:0,hours:Array(24).fill(0),days:{},songs:{}};let any=false;
+  Object.keys(M).filter(k=>k.startsWith(y+'-')).forEach(k=>{const b=M[k];any=true;out.total+=b.total;b.hours.forEach((h,i)=>out.hours[i]+=h);Object.assign(out.days,b.days);
+    Object.entries(b.songs).forEach(([id,v])=>{const o=out.songs[id]||(out.songs[id]={n:0,s:0,raw:null});o.n+=v.n;o.s+=v.s;if(v.raw)o.raw=v.raw})});return any?out:null}
+function stats(period){period=period||periods().def;const now=new Date(),yr=/^Y\d{4}$/.test(period),isYear=yr||period==='year',b=yr?yearBucket(+period.slice(1)):(!isYear&&M[period]);
   let ps,minutes,hours,days,estimated=false;
-  if(!isYear&&b&&Object.values(b.songs).some(x=>x.n>0&&okRaw(x.raw))){ps=Object.values(b.songs).filter(x=>x.n>0&&okRaw(x.raw)).map(x=>({n:x.n,raw:x.raw}));minutes=Math.round(b.total/60);hours=b.hours;days=b.days}
+  if(b&&Object.values(b.songs).some(x=>x.n>0&&okRaw(x.raw))){ps=Object.values(b.songs).filter(x=>x.n>0&&okRaw(x.raw)).map(x=>({n:x.n,raw:x.raw}));minutes=Math.round(b.total/60);hours=b.hours;days=b.days}
   else{/* not enough tracked yet: use everything you've played */ps=Object.values(plays).filter(p=>p&&p.n>0&&okRaw(p.raw)).map(p=>({n:p.n,raw:p.raw}));
     const est=ps.reduce((a,p)=>a+p.n*(secs(p.raw.length)||180),0);minutes=Math.round(Math.max(L.total,est)/60);hours=L.hours;days=L.days;estimated=!isYear||L.total<60}
-  const label=isYear?String(now.getFullYear()):mName(period),sofar=!isYear&&period===mKey(now);
+  const label=yr?period.slice(1):isYear?String(now.getFullYear()):mName(period),sofar=yr?+period.slice(1)===now.getFullYear()&&now.getMonth()<11:!isYear&&period===mKey(now);
   const top=ps.slice().sort((a,b)=>b.n-a.n).slice(0,5).map(p=>({t:api.toTrack(p.raw),n:p.n}));
   const ew={};ps.forEach(p=>{const e=(p.raw.era&&p.raw.era.name)||p.raw.album||'';if(e)ew[e]=(ew[e]||0)+p.n});
   const eras=Object.entries(ew).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -4594,7 +4620,7 @@ const css=document.createElement('style');css.textContent=`
 #wrp .wIn{width:min(760px,100%);pointer-events:none}
 #wrp .wIn button,#wrp .wIn a,#wrp .wIn [data-click]{pointer-events:auto}
 #wrp .wK{font:600 clamp(14px,1.6vw,18px)/1.2 Barlow,sans-serif;letter-spacing:.28em;text-transform:uppercase;opacity:.8;margin:0 0 14px}
-#wrp .wH{font:600 clamp(54px,9vw,132px)/.86 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin:0}
+#wrp .wH{font:600 clamp(54px,9vw,132px)/.86 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin:0}#wrp .wH{font-family:var(--wfont,"Barlow Condensed",sans-serif)}#wrp .wTheme{margin:10px 0 0;font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.6}#wrp .wFx{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}#wrp .wFx i{position:absolute;display:block}#wrp[data-fx=grid] .wFx{background:linear-gradient(transparent 0 calc(100% - 1px),rgba(255,255,255,.08) 0) 0 0/60px 60px,linear-gradient(90deg,transparent 0 calc(100% - 1px),rgba(255,255,255,.08) 0) 0 0/60px 60px;mask:linear-gradient(transparent,#000 60%);-webkit-mask:linear-gradient(transparent,#000 60%);transform:perspective(500px) rotateX(55deg) scale(2.2);transform-origin:50% 100%}#wrp[data-fx=rays] .wFx{background:repeating-conic-gradient(from 0deg at 50% 110%,rgba(255,255,255,.09) 0 6deg,transparent 6deg 18deg)}#wrp[data-fx=scan] .wFx{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px)}#wrp[data-fx=stripes] .wFx{background:repeating-linear-gradient(-20deg,transparent 0 80px,rgba(255,255,255,.06) 80px 110px)}#wrp[data-fx=grain] .wFx{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");mix-blend-mode:overlay}#wrp[data-fx=waves] .wFx{background:radial-gradient(120% 40% at 50% 110%,rgba(255,255,255,.12),transparent 60%),radial-gradient(90% 30% at 30% 105%,rgba(255,255,255,.08),transparent 60%)}#wrp[data-fx=smoke] .wFx{background:radial-gradient(60% 40% at 20% 80%,rgba(0,0,0,.45),transparent),radial-gradient(50% 50% at 85% 20%,rgba(0,0,0,.4),transparent)}#wrp[data-fx=aurora] .wFx{background:linear-gradient(170deg,transparent 30%,rgba(120,255,200,.12) 45%,transparent 55%,rgba(160,120,255,.12) 70%,transparent 85%)}#wrp .wFx i.dot{border-radius:50%;background:#fff}
 #wrp .wH.s{font-size:clamp(40px,6vw,84px)}
 #wrp .wP{font-size:clamp(16px,1.8vw,21px);line-height:1.45;opacity:.88;margin:18px 0 0;max-width:620px}
 #wrp .wNum{font:600 clamp(110px,20vw,280px)/.8 "Barlow Condensed",sans-serif;letter-spacing:-.03em;margin:6px 0 0;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.55));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -4636,11 +4662,11 @@ document.body.appendChild(root);
 const H=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const art=t=>t?(coverOf(t)||eraCover(t)):'';
 const A=(el,kf,o)=>{try{return el.animate(kf,Object.assign({duration:700,easing:'cubic-bezier(.2,1,.3,1)',fill:'both'},o))}catch(e){return null}};
-const PAL=[['#7b2ff7','#f107a3','#00d2ff'],['#ff2e63','#ff9a00','#7b2ff7'],['#00c6ff','#7b2ff7','#f107a3'],['#4776e6','#8e54e9','#ff5fb4'],['#ff512f','#dd2476','#ffb347'],['#f12711','#f5af19','#7b2ff7'],['#11998e','#38ef7d','#7b2ff7'],['#7b2ff7','#f107a3','#ff9a00']];
-let S=null,slides=[],at=0,raf=0,t0=0,paused=false,held=false,blobAnims=[];
+let PAL0=[['#7b2ff7','#f107a3','#00d2ff'],['#ff2e63','#ff9a00','#7b2ff7'],['#00c6ff','#7b2ff7','#f107a3'],['#4776e6','#8e54e9','#ff5fb4'],['#ff512f','#dd2476','#ffb347'],['#f12711','#f5af19','#7b2ff7'],['#11998e','#38ef7d','#7b2ff7'],['#7b2ff7','#f107a3','#ff9a00']];
+let PAL=PAL0,TH=null,S=null,slides=[],at=0,raf=0,t0=0,paused=false,held=false,blobAnims=[];
 const DUR=7500;
-function build(period){S=stats(period);const s=S,o=[],when=s.isYear?'year':'month',P=periods();const hours=Math.round(s.minutes/60);
-  o.push({pal:0,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your '+(s.isYear?'year':'month')+' in Abyss'+(s.sofar?' · so far':'')+'</p><h1 class="wH wGrad" data-r="pop" style="font-size:'+(s.isYear?'clamp(120px,24vw,320px)':'clamp(84px,15vw,210px)')+';line-height:.82">'+H(s.label)+'</h1><h2 class="wH s" data-r>Wrapped</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">The songs, artists and eras that made your '+when+'. Turn it up.</p><div class="wBtns" data-r style="justify-content:center"><button class="wBtn" data-a="next">Let\'s go</button></div><div class="wMonths" data-r>'+P.list.map(x=>'<button class="wMo'+(x.key===s.period?' on':'')+'" data-a="period" data-p="'+x.key+'">'+H(x.label)+(x.current?' <small>so far</small>':'')+'</button>').join('')+'</div></div>'});
+function build(period){S=stats(period);TH=themeOf(+String(S.period||'').replace(/^Y/,'')||new Date().getFullYear());PAL=TH.pal;root.dataset.fx=TH.fx;root.style.setProperty('--wfont',TH.font);const s=S,o=[],when=s.isYear?'year':'month',P=periods();const hours=Math.round(s.minutes/60);
+  o.push({pal:0,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your '+(s.isYear?'year':'month')+' in Abyss'+(s.sofar?' · so far':'')+'</p><h1 class="wH wGrad" data-r="pop" style="font-size:'+(s.isYear?'clamp(120px,24vw,320px)':'clamp(84px,15vw,210px)')+';line-height:.82">'+H(s.label)+'</h1><h2 class="wH s" data-r>Wrapped</h2><p class="wTheme" data-r>Edition '+TH.n+' · '+H(TH.name)+'</p><p class="wP" data-r style="margin-left:auto;margin-right:auto">The songs, artists and eras that made your '+when+'. Turn it up.</p><div class="wBtns" data-r style="justify-content:center"><button class="wBtn" data-a="next">Let\'s go</button></div><div class="wMonths" data-r>'+P.list.map(x=>'<button class="wMo'+(x.key===s.period?' on':'')+'" data-a="period" data-p="'+x.key+'">'+H(x.label)+(x.current?' <small>so far</small>':'')+'</button>').join('')+'</div></div>'});
   o.push({pal:1,html:'<div class="wIn"><p class="wK" data-r>'+(s.isYear?'This year':'In '+H(s.label))+' you spent</p><div class="wNum" data-r="pop" data-count="'+s.minutes+'">0</div><h2 class="wH s" data-r>minutes listening</h2><p class="wP" data-r>That\'s '+(hours>=24?'<b>'+(hours/24).toFixed(1)+' full days</b>':'<b>'+hours+' hours</b>')+' of music'+(s.top[0]?', or about '+Math.max(1,Math.round(s.minutes/3.5)).toLocaleString()+' plays of '+H(titleOf(s.top[0].t)):'')+'.'+(s.estimated?' <span style="opacity:.6">(Worked out from everything you\'ve played. Abyss tracks each month exactly from now on.)</span>':'')+'</p></div>'});
   if(s.top[0])o.push({pal:2,art:art(s.top[0].t),html:'<div class="wIn wCols"><div data-r="pop"><img class="wCov wFloat" alt="" referrerpolicy="no-referrer" src="'+H(art(s.top[0].t))+'"></div><div><p class="wK" data-r>Your #1 song</p><h2 class="wH s" data-r>'+H(titleOf(s.top[0].t))+'</h2><p class="wP" data-r>'+H(artistOf(s.top[0].t))+' · '+H(subOf(s.top[0].t))+'</p><div class="wChips" data-r><div class="wChip"><b data-count="'+s.top[0].n+'">0</b><small>plays</small></div><div class="wChip"><b>'+Math.round(s.top[0].n*(secs(s.top[0].t.raw.length)||180)/60)+'</b><small>minutes</small></div></div></div></div>'});
   if(s.top.length>1)o.push({pal:3,art:art(s.top[0].t),html:'<div class="wIn"><p class="wK" data-r>On repeat</p><h2 class="wH s" data-r>Your top songs</h2><ul class="wList">'+s.top.map((x,i)=>'<li data-r="side"><em>'+(i+1)+'</em><img alt="" referrerpolicy="no-referrer" src="'+H(art(x.t))+'"><div><b>'+H(titleOf(x.t))+'</b><small>'+H(artistOf(x.t))+' · '+x.n+' plays</small></div></li>').join('')+'</ul></div>'});
@@ -4684,13 +4710,13 @@ function tick(now){if(!root.classList.contains('on'))return;
   if(k>=1&&!paused&&!held&&at<slides.length-1&&at>0)go(at+1);
   raf=requestAnimationFrame(tick)}
 function setPaused(p){paused=p;const b=root.querySelector('[data-a=pause]');b.innerHTML=p?ICON.play:ICON.pause;b.setAttribute('aria-label',p?'Play':'Pause')}
-function open(period){build(typeof period==='string'?period:undefined);at=0;setPaused(false);root.classList.add('on');startBlobs();go(0);cancelAnimationFrame(raf);tick.last=0;raf=requestAnimationFrame(tick);
+function open(period){if(!availableNow()&&!isAdm()){locked();return}build(typeof period==='string'?period:undefined);at=0;setPaused(false);root.classList.add('on');startBlobs();fxStart();go(0);cancelAnimationFrame(raf);tick.last=0;raf=requestAnimationFrame(tick);
   A(root,[{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],{duration:700});
   if(audio.paused&&S.top[0]){try{queue=S.top.map(x=>x.t);play(0)}catch(e){}}}
 function close(){if(!root.classList.contains('on'))return;const a=A(root,[{opacity:1},{opacity:0}],{duration:350});const fin=()=>{root.classList.remove('on');cancelAnimationFrame(raf);blobAnims.forEach(x=>x&&x.cancel());if(a)a.cancel()};let done=false;const f2=()=>{if(!done){done=true;fin()}};if(a)a.onfinish=f2;setTimeout(f2,420)}
 /* every button works through one handler, above the tap zones */
 root.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();const a=b.dataset.a;
-    if(a==='next')go(at+1);else if(a==='prev')go(at-1);else if(a==='close')close();else if(a==='pause')setPaused(!paused);else if(a==='save')saveImage();else if(a==='replay')go(0);else if(a==='period'){build(b.dataset.p);at=0;go(0)}return}
+    if(a==='next')go(at+1);else if(a==='prev')go(at-1);else if(a==='close')close();else if(a==='pause')setPaused(!paused);else if(a==='save')saveImage();else if(a==='replay')go(0);else if(a==='period'){build(b.dataset.p);fxStart();at=0;go(0)}return}
   if(e.target.closest('.wTap.l'))go(at-1);else if(e.target.closest('.wTap.r'))go(at+1)});
 root.querySelectorAll('.wTap').forEach(t=>{t.addEventListener('pointerdown',()=>{held=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>t.addEventListener(ev,()=>held=false))});
 addEventListener('keydown',e=>{if(root.classList.contains('on')){const k=e.key;
@@ -4708,13 +4734,29 @@ async function saveImage(){const s=S,c=document.createElement('canvas');c.width=
     g.font='700 40px Barlow,system-ui,sans-serif';g.fillText('MINUTES',80,1790);g.fillText('TOP ARTIST',600,1790);g.font='800 66px Barlow,system-ui,sans-serif';g.fillText(s.minutes.toLocaleString(),80,1862);g.fillText((s.artists[0]?s.artists[0].name:'-').slice(0,14),600,1862)};
   const tiles=withArt=>{for(let i=0;i<4;i++){const x=80+(i%2)*460,y=380+Math.floor(i/2)*460;if(withArt&&imgs[i]){try{g.drawImage(imgs[i],x,y,460,460)}catch(e){}}else{g.fillStyle='rgba(0,0,0,'+(.12+i*.05)+')';g.fillRect(x,y,460,460)}}};
   tiles(true);text();let url;try{url=c.toDataURL('image/png')}catch(e){paint();tiles(false);text();try{url=c.toDataURL('image/png')}catch(x){toast('Could not make the picture');return}}
-  const a=document.createElement('a');a.href=url;a.download='Abyss-Wrapped-'+(S.isYear?S.label:S.label+'-'+String(S.period).slice(0,4))+'.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('Saved your Wrapped picture')}
+  const a=document.createElement('a');a.href=url;a.download='Abyss-Wrapped-'+S.label+'.png';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('Saved your Wrapped picture')}
 window.abyssWrapped={open,close,stats};
 /* a Wrapped card at the top of Home */
 const _rl=renderList;renderList=function(){_rl.apply(this,arguments);try{const w=$('#mShelves');if(!w||w.querySelector('.wHome'))return;const hi=w.querySelector('.hmHello');
-  const b=document.createElement('button');b.className='wHome';const pd=periods(),lab=stats(pd.def).label,sofar=pd.def===mKey(new Date());b.innerHTML='<span>Your '+H(lab)+' Wrapped</span><small>'+(sofar?'Your month so far':'Your '+H(lab)+' in Abyss is ready')+' · press W · new every month</small>';b.onclick=()=>open();
+  if(!availableNow()&&!isAdm())return;const b=document.createElement('button');b.className='wHome';const lab=String(new Date().getFullYear()),th=themeOf(lab),left=Math.max(1,Math.ceil((windowOf(+lab).end-new Date())/864e5));b.innerHTML='<span>Your '+H(lab)+' Wrapped</span><small>'+(availableNow()?'Here for '+left+' more day'+(left===1?'':'s'):'Admin preview')+' · '+H(th.name)+' · press W</small>';b.onclick=()=>open();
   if(hi)hi.insertAdjacentElement('afterend',b);else w.insertBefore(b,w.firstChild)}catch(e){}};
 const c2=document.createElement('style');c2.textContent='.wHome{display:block;width:100%;text-align:left;border:0;cursor:pointer;margin:0 0 14px;padding:16px 18px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#7b2ff7,#f107a3 60%,#ff9a00);background-size:200% 100%;animation:wSh 6s ease-in-out infinite;box-shadow:0 14px 30px -14px rgba(241,7,163,.7)}.wHome span{display:block;font:600 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em}.wHome small{display:block;margin-top:4px;opacity:.85;font-size:12.5px}.wHome:hover{filter:brightness(1.08)}@keyframes wSh{50%{background-position:100% 0}}body.perf .wHome{animation:none}@keyframes wSpin{to{transform:rotate(360deg)}}';document.head.appendChild(c2);
+function fxStart(){let box=root.querySelector('.wFx');if(!box){box=document.createElement('div');box.className='wFx';root.insertBefore(box,root.firstChild)}box.innerHTML='';
+  const kind={petals:['petal',26],glitter:['dot',60],snow:['dot',80],stars:['dot',120],bubbles:['bub',30],embers:['dot',55],orbs:['orb',10]}[TH&&TH.fx];if(!kind)return;
+  const R=(a,b)=>a+Math.random()*(b-a);
+  for(let i=0;i<kind[1];i++){const e=document.createElement('i'),fx=TH.fx;let sz=R(2,5),st='left:'+R(0,100)+'%;';
+    if(fx==='petals'){sz=R(10,18);st+='top:-5%;width:'+sz+'px;height:'+sz*.7+'px;border-radius:70% 0 70% 0;background:'+PAL[0][i%3]+';opacity:.7'}
+    else if(fx==='bubbles'){sz=R(14,60);st+='bottom:-10%;width:'+sz+'px;height:'+sz+'px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.4),transparent 60%)'}
+    else if(fx==='orbs'){sz=R(80,200);st+='top:'+R(0,100)+'%;width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:radial-gradient(circle,'+PAL[0][i%3]+'66,transparent 70%)'}
+    else{e.className='dot';st+=(fx==='embers'?'bottom:-2%;background:'+PAL[0][i%2]+';box-shadow:0 0 8px '+PAL[0][i%2]:fx==='stars'?'top:'+R(0,100)+'%':'top:-3%')+';width:'+sz+'px;height:'+sz+'px'}
+    e.style.cssText=st;box.appendChild(e);const d=R(6000,16000);
+    if(fx==='stars')A(e,[{opacity:.15},{opacity:1},{opacity:.15}],{duration:R(1500,4000),iterations:Infinity,delay:-R(0,4000),fill:'none'});
+    else if(fx==='orbs')A(e,[{transform:'translate(0,0)'},{transform:'translate('+R(-20,20)+'vw,'+R(-20,20)+'vh)'},{transform:'translate(0,0)'}],{duration:R(14000,24000),iterations:Infinity,fill:'none'});
+    else{const up=fx==='bubbles'||fx==='embers';A(e,[{transform:'translate(0,0) rotate(0)'},{transform:'translate('+R(-12,12)+'vw,'+(up?-115:115)+'vh) rotate('+R(-400,400)+'deg)'}],{duration:d,iterations:Infinity,delay:-R(0,d),easing:'linear',fill:'none'})}}}
+
+function locked(){const n=new Date(),w=windowOf(n.getFullYear()),next=n<w.start?w:windowOf(n.getFullYear()+1),d=Math.ceil((next.start-n)/864e5);
+  toast('Wrapped '+next.start.getFullYear()+' arrives '+next.start.toLocaleDateString([],{month:'long',day:'numeric'})+' · '+d+' day'+(d===1?'':'s')+' to go')}
+
 })();
 
 /* ================= v150: choices from the Windows installer (AbyssSetup.exe) are applied on first launch ================= */
@@ -4841,8 +4883,8 @@ async function render(){const my=++seq;P.querySelectorAll('.nav').forEach(b=>b.c
   if(tab==='dash'){const s=await rpc('admin_stats');if(!live())return;const ver=(document.querySelector('meta[name=abyss-version]')||{}).content||'?';
     const card=(k,v,hi)=>'<div class="card'+(hi?' hi':'')+'"><div class="k">'+k+'</div><div class="v">'+(typeof v==='number'?v.toLocaleString():H(v))+'</div></div>';
     B.innerHTML='<div class="cards">'+card('Accounts',s.users,1)+card('New today',s.new_today)+card('New this week',s.new_week)+card('Active today',s.active_day)+card('Listening now',s.listening,1)+card('Friendships',s.friendships)+card('Usernames',s.with_name)+card('Banned',s.banned)+card('Version',ver)+'</div>'+
-      '<div class="sec">Quick actions</div><div class="line"><button class="btn" data-go="ann">Post an announcement</button><button class="btn g" data-go="users">Find a user</button><button class="btn g" data-go="live">See who\'s listening</button><button class="btn g" data-go="app">Maintenance mode</button></div>';
-    B.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});return}
+      '<div class="sec">Quick actions</div><div class="line"><button class="btn" data-go="ann">Post an announcement</button><button class="btn g" data-go="users">Find a user</button><button class="btn g" data-go="live">See who\'s listening</button><button class="btn g" data-go="app">Maintenance mode</button><button class="btn g" id="aWr">Open Wrapped (any year)</button></div>';
+    B.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});B.querySelector('#aWr').onclick=()=>{closeP();try{abyssWrapped.open()}catch(e){}};return}
   if(tab==='users'){B.innerHTML='<div class="in"><input id="aUq" placeholder="Search by username or email" autocomplete="off"><button class="btn" id="aUgo">Search</button></div><div id="aUl"><div class="empty">Loading…</div></div>';
     const inp=B.querySelector('#aUq');let tm=0;const run=async()=>{const box=B.querySelector('#aUl');try{const rows=await rpc('admin_users',{q:inp.value.trim(),lim:200})||[];if(!live())return;
         box.innerHTML=rows.length?'<div class="sec">'+rows.length+' account'+(rows.length===1?'':'s')+'</div>':'<div class="empty">No one matches that</div>';
