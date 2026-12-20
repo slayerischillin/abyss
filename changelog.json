@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 192,
+   "title": "Patch Note #54",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Your SoundCloud likes, tracks, playlists and SoundCloud links now play in the main player instead of the small popup",
+    "Click Spotify, SoundCloud or YouTube Music in search results to fold that section away. Abyss remembers it",
+    "Download button on Spotify, SoundCloud and YouTube Music songs: gets the song from SoundCloud when the artist allows free downloads (never from YouTube)"
+   ]
+  },
+  {
    "version": 191,
    "title": "Patch Note #53",
    "date": "Dec 20, 2026",

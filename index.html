@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="191">
+<meta name="abyss-version" content="192">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3224,11 +3224,16 @@ async function build(t,onProg){let audio;
   const ext=extOf(t,audio);if(ext!=='mp3')return{bytes:audio,name:fileBase(t)+'.'+ext,ext};
   onProg&&onProg('Adding cover');const pic=await coverJpeg(t),r=t.raw;
   const yr=(String(r.release_date||r.record_dates||'').match(/(19|20)\d\d/)||[])[0]||'';
-  const tag=id3({TIT2:titleOf(t),TPE1:artistOf(t),TALB:r.album||(r.era&&(r.era.description||r.era.name))||subOf(t),TPE2:r.uzi?'Lil Uzi Vert':'Juice WRLD',TYER:yr,TCOM:r.producers?String(r.producers).split('\n')[0]:''},pic);
+  const tag=id3({TIT2:titleOf(t),TPE1:artistOf(t),TALB:r.album||(r.era&&(r.era.description||r.era.name))||subOf(t),TPE2:r.uzi?'Lil Uzi Vert':(r.yt||r.ext)?artistOf(t):'Juice WRLD',TYER:yr,TCOM:r.producers?String(r.producers).split('\n')[0]:''},pic);
   const body=stripId3(audio),out=new Uint8Array(tag.length+body.length);out.set(tag);out.set(body,tag.length);return{bytes:out,name:fileBase(t)+'.mp3',ext:'mp3'}}
 /* 1) Download button */
+async function freeSrc(t){const r=t.raw,qs={dl:1};if(/^scm:/.test(t.src||''))qs.id=t.src.slice(4);else{qs.title=titleOf(t);qs.artist=artistOf(t)}
+  const d=await(await fetch(SUPA.url+'/functions/v1/sc?'+new URLSearchParams(qs),{headers:{apikey:SUPA.key}})).json().catch(()=>({}));
+  if(d.setup)throw new Error('SoundCloud isn\'t set up on Abyss Server yet');if(d.error)throw new Error(d.error);
+  if(!d.url)throw new Error('no free download of this song on SoundCloud');return d.url}
 async function download(t){if(!t)return;toast('Getting '+titleOf(t)+' ready...');
-  try{const f=await build(t);const blob=new Blob([f.bytes],{type:f.ext==='mp3'?'audio/mpeg':'application/octet-stream'});
+  try{if(t.raw.yt||t.raw.ext){toast('Looking for a free download of '+titleOf(t)+' on SoundCloud...');t=Object.assign({},t,{src:await freeSrc(t)})}
+    const f=await build(t);const blob=new Blob([f.bytes],{type:f.ext==='mp3'?'audio/mpeg':'application/octet-stream'});
     if(window.Capacitor&&navigator.canShare){const file=new File([blob],f.name,{type:blob.type});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:f.name});return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
     toast('Downloaded '+f.name+(f.ext==='mp3'?' with your cover':''))}
@@ -5491,7 +5496,7 @@ async function ytFind0(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new U
   try{const a=await ytmDirect(q,kind==='mv');if(a.length)return a}catch(e){}
   try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});if(!r.ok)return null;const d=await r.json(),a=d.items||[];a.ytm=!!d.ytm;return a}catch(e){return null}}
 window.abyssYtFind=ytFind;
-const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff;margin-left:4px}.ytmHead .srcDot{width:12px;height:12px;border-radius:50%;display:inline-block}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff;margin-left:4px}.ytmHead{cursor:pointer;user-select:none}.ytmHead small{opacity:.55;font-weight:600}.ytmHead .chev{margin-left:auto;transition:transform .2s}.ytmSec.fold .chev{transform:rotate(-90deg)}.ytmSec.fold .row{display:none}.ytmSec .row .xDl{opacity:0;padding:6px;margin-left:6px;cursor:pointer;display:inline-flex}.ytmSec .row:hover .xDl{opacity:.8}.ytmSec .row .xDl:hover{opacity:1}@media(hover:none){.ytmSec .row .xDl{opacity:.7}}.ytmHead .srcDot{width:12px;height:12px;border-radius:50%;display:inline-block}';document.head.appendChild(st);
 let tm,extQ='';const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* search order the user picked: Abyss > Spotify > SoundCloud > YouTube Music */
 const SRCS=[{k:'sp',name:'SPOTIFY',tag:'SPOTIFY',c:'#1db954'},{k:'sc',name:'SOUNDCLOUD',tag:'SOUNDCLOUD',c:'#ff5500'},{k:'yt',name:'YOUTUBE MUSIC',tag:'YT MUSIC',c:'#ff0033',img:'https://upload.wikimedia.org/wikipedia/commons/6/6a/Youtube_Music_icon.svg'}];
@@ -5502,8 +5507,10 @@ const trackOf=(k,x)=>k==='yt'?window.abyssYtTrack(x):window.abyssExtTrack(k,x);
 function paintYt(){const box=$('#res');box.querySelectorAll('.ytmSec').forEach(x=>x.remove());if($('#view').value!=='lib'||extQ!==$('#q').value.trim())return;
   const seen=new Set();(list||[]).forEach(t=>{const r=t.raw||{};if(!r.yt&&!r.ext&&!r.uzi&&!r.local)seen.add(nk(titleOf(t))+'|juicewrld')});
   SRCS.forEach(S=>{const items=got[S.k].filter(x=>{const key=nk(x.title)+'|'+fa(x.channel);if(seen.has(key))return false;seen.add(key);return true});if(!items.length)return;
-    const sec=document.createElement('div');sec.className='ytmSec';sec.innerHTML='<div class="ytmHead">'+(S.img?'<img alt="" referrerpolicy="no-referrer" src="'+S.img+'">':'<i class="srcDot" style="background:'+S.c+'"></i>')+S.name+'</div>';
+    const fold=store.get('srcFold',{}),sec=document.createElement('div');sec.className='ytmSec'+(fold[S.k]?' fold':'');sec.innerHTML='<div class="ytmHead" role="button" tabindex="0" title="Show or hide">'+(S.img?'<img alt="" referrerpolicy="no-referrer" src="'+S.img+'">':'<i class="srcDot" style="background:'+S.c+'"></i>')+S.name+'<small>'+items.length+'</small><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>';
+    sec.firstChild.onclick=()=>{const f=store.get('srcFold',{});f[S.k]=!f[S.k];store.set('srcFold',f);sec.classList.toggle('fold',f[S.k])};
     items.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm" style="background:'+S.c+'">'+S.tag+'</i>'+(x.preview?'<i class="tag ytm" style="background:#555">PREVIEW</i>':'')+'</b><small>'+H([x.channel,x.album].filter(Boolean).join(' • '))+'</small></div><em class="len">'+H(x.length||'')+'</em>';
+      const dl=document.createElement('span');dl.className='xDl';dl.title='Download (free SoundCloud download, if the artist allows it)';dl.innerHTML=ico('dl');dl.onclick=e=>{e.stopPropagation();window.abyssDownload(trackOf(S.k,x))};b.appendChild(dl);
       b.onclick=()=>{queue=items.map(y=>trackOf(S.k,y));play(i)};sec.appendChild(b)});box.appendChild(sec)})}
 async function extFind(k,q){try{const d=await(await fetch(SUPA.url+'/functions/v1/'+k+'?'+new URLSearchParams({q}),{headers:{apikey:SUPA.key}})).json();
   return(d.items||[]).filter(x=>!xBanned(x)).map(x=>Object.assign({},x,{title:xMid(x.title),channel:xMid(x.channel)}))}catch(e){return[]}}
@@ -5596,7 +5603,19 @@ def('playbackRate',{get(){return B.playbackRate.get.call(audio)},set(v){B.playba
 audio.play=function(){if(!on)return oPlay();want=true;st.ended=false;if(st.paused){st.paused=false;fire('play')}cmd('play');if(ys!==1)adWatch();return Promise.resolve()};
 audio.pause=function(){if(!on)return oPause();want=false;clearTimeout(adT);if(!st.paused){st.paused=true;fire('pause')}cmd('pause')};
 /* YouTube songs from Settings (liked songs, playlists, search) also go to the main player; SoundCloud keeps its own */
-const ext=window.abyssExt;if(ext){const p0=ext.play;ext.play=(items,i)=>{if(items&&items.length&&items.every(x=>x.src==='yt')){const pk=items[i||0];if(window.abyssXBanned(pk))return;items=items.filter(x=>!window.abyssXBanned(x));i=items.indexOf(pk);queue=items.map(window.abyssYtTrack);play(i||0)}else p0(items,i)}}
+/* SoundCloud links, likes, tracks and playlists: a hidden official SoundCloud player reads the song list, then the songs queue in the main player */
+const mmss=ms=>{const v=Math.round((ms||0)/1000);return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')};
+function scList(url){return scGet().then(SC=>new Promise(res=>{const f=document.createElement('iframe');f.allow='autoplay';f.style.cssText='position:fixed;left:0;bottom:0;width:300px;height:380px;opacity:0;pointer-events:none;z-index:-1;border:0';
+  f.src='https://w.soundcloud.com/player/?'+new URLSearchParams({url,auto_play:'false',visual:'false'});document.body.appendChild(f);const w=SC.Widget(f);let best=[],last=-1,n=0;
+  const done=()=>{clearInterval(tk);clearTimeout(to);f.remove();res(best)},to=setTimeout(done,15000);let tk=0;
+  /* the widget fills in song details in batches; keep reading until the count stops growing */
+  w.bind(SC.Widget.Events.READY,()=>{tk=setInterval(()=>w.getSounds(a=>{best=(a||[]).filter(x=>x&&x.id&&x.title);if(best.length===last&&++n>=3)done();else if(best.length!==last){last=best.length;n=0}}),700)})}))}
+async function scPlay(items,i){const it=items[i||0]||items[0];try{toast('Loading '+(it.title||'SoundCloud')+'...')}catch(e){}
+  const all=[];for(const x of items){const a=await scList(x.url).catch(()=>[]);all.push(...a)}
+  const tracks=all.map(s=>({id:String(s.id),title:s.title,channel:(s.user||{}).username||'',album:'SoundCloud',length:mmss(s.duration),art:String(s.artwork_url||(s.user||{}).avatar_url||'').replace('-large','-t500x500'),url:s.permalink_url||''})).filter(x=>!window.abyssXBanned(x));
+  if(!tracks.length){try{toast('Couldn\'t read any songs from that SoundCloud link.')}catch(e){}return}
+  queue=tracks.map(x=>window.abyssExtTrack('sc',x));play(0)}
+const ext=window.abyssExt;if(ext){const p0=ext.play;ext.play=(items,i)=>{if(items&&items.length&&items.every(x=>x.src==='sc')){scPlay(items,i);return}if(items&&items.length&&items.every(x=>x.src==='yt')){const pk=items[i||0];if(window.abyssXBanned(pk))return;items=items.filter(x=>!window.abyssXBanned(x));i=items.indexOf(pk);queue=items.map(window.abyssYtTrack);play(i||0)}else p0(items,i)}}
 })();
 
 /* ================= v189: sign in to YouTube / Spotify (desktop app 1.3+). Logs in inside Abyss's own window,
