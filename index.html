@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="182">
+<meta name="abyss-version" content="183">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5498,14 +5498,17 @@ const fire=n=>{try{audio._fire?audio._fire(n):audio.dispatchEvent(new Event(n))}
 let on=false,cur='',f=null,win=null,want=false,ready=false,st={t:0,d:NaN,paused:true,ended:false},ys=-1,adT=0;
 /* YouTube reports no ad events: if playback was asked for but the video isn't playing after 2.5s, it's an ad.
    Show YouTube's own player so its Skip Ad button can be pressed. */
-const ads=document.createElement('style');ads.textContent='iframe.ytAd{left:auto!important;right:24px!important;bottom:150px!important;width:400px!important;height:225px!important;opacity:1!important;pointer-events:auto!important;z-index:600!important;border-radius:14px!important;box-shadow:0 20px 60px -10px #000}#ytAdTag{position:fixed;right:24px;bottom:383px;z-index:601;display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#ffcc00;color:#111;font:800 12px system-ui;letter-spacing:.04em}#ytAdTag.on{display:flex}@media(max-width:600px){iframe.ytAd{right:12px!important;left:12px!important;width:auto!important;bottom:170px!important;height:200px!important}#ytAdTag{right:12px;bottom:378px}}';document.head.appendChild(ads);
-const tag=document.createElement('div');tag.id='ytAdTag';tag.textContent='AD · YouTube. Press Skip Ad when it shows up';document.body.appendChild(tag);
-const adOn=()=>{if(!f||!on)return;window.__ytAd=true;f.classList.add('ytAd');tag.classList.add('on')};
-const adOff=()=>{clearTimeout(adT);window.__ytAd=false;if(f)f.classList.remove('ytAd');tag.classList.remove('on')};
+const ads=document.createElement('style');ads.textContent='iframe.ytAd{left:auto!important;right:24px!important;bottom:150px!important;width:400px!important;height:225px!important;opacity:1!important;pointer-events:auto!important;z-index:600!important;border-radius:14px!important;box-shadow:0 20px 60px -10px #000}#ytAdTag{position:fixed;right:24px;bottom:383px;z-index:601;display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#ffcc00;color:#111;font:800 12px system-ui;letter-spacing:.04em}#ytAdTag.on{display:flex}#ytAdTag button,#ytShow{border:0;border-radius:999px;font:800 12px system-ui;cursor:pointer}#ytAdTag button{margin-left:6px;padding:3px 10px;background:#111;color:#fff}#ytShow{position:fixed;right:24px;bottom:150px;z-index:601;display:none;align-items:center;gap:6px;padding:8px 14px;background:rgba(20,16,30,.85);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px)}#ytShow.on{display:flex}#ytShow b{color:#ff3355}@media(max-width:600px){iframe.ytAd{right:12px!important;left:12px!important;width:auto!important;bottom:170px!important;height:200px!important}#ytAdTag{right:12px;bottom:378px}}';document.head.appendChild(ads);
+const tag=document.createElement('div');tag.id='ytAdTag';tag.innerHTML='<span>YouTube player · press Skip Ad when it shows up</span><button type="button">Hide</button>';document.body.appendChild(tag);
+/* always-there way to open the player, in case an ad isn't detected automatically */
+const show=document.createElement('button');show.id='ytShow';show.type='button';show.innerHTML='<b>▶</b> YouTube player · Skip ads';document.body.appendChild(show);
+show.onclick=e=>{e.stopPropagation();adOn()};tag.querySelector('button').onclick=e=>{e.stopPropagation();adOff()};
+const adOn=()=>{if(!f||!on)return;window.__ytAd=true;f.classList.add('ytAd');tag.classList.add('on');show.classList.remove('on')};
+const adOff=()=>{clearTimeout(adT);window.__ytAd=false;if(f)f.classList.remove('ytAd');tag.classList.remove('on');show.classList.toggle('on',!!(on&&f))};
 const adWatch=()=>{clearTimeout(adT);adT=setTimeout(()=>{if(on&&want&&ys!==1)adOn()},2500)};
 const cmd=(c,v)=>{try{win&&ready&&win.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
 const vol=()=>B.muted.get.call(audio)?0:B.volume.get.call(audio);
-function kill(){adOff();if(f)f.remove();f=win=null;ready=false;ys=-1}
+function kill(){if(f)f.remove();f=win=null;ready=false;ys=-1;adOff()}
 function load(id){kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';
   f.style.cssText='position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;border:0';
   f.src=WRAP+'?'+new URLSearchParams({v:id,a:1,r:3});/* r: skips the browser's cached copy of older player pages */document.body.appendChild(f);win=f.contentWindow}
@@ -5521,7 +5524,7 @@ addEventListener('message',e=>{const d=e.data;if(!on||!d||!d.abyssYt||!win||e.so
 const def=(n,o)=>Object.defineProperty(audio,n,Object.assign({configurable:true},o));
 def('src',{get(){return on?cur:B.src.get.call(audio)},set(u){u=String(u||'');
   if(/^ytm:/.test(u)){if(on&&u===cur)return;if(!on){oPause();if(audio instanceof HTMLMediaElement){audio.removeAttribute('src');audio.load()}}
-    on=true;cur=u;want=false;st={t:0,d:NaN,paused:true,ended:false};load(u.slice(4));fire('loadstart');return}
+    on=true;cur=u;want=false;st={t:0,d:NaN,paused:true,ended:false};load(u.slice(4));show.classList.add('on');fire('loadstart');return}
   if(on){on=false;cur='';kill()}B.src.set.call(audio,u)}});
 def('currentTime',{get(){return on?st.t:B.currentTime.get.call(audio)},set(v){if(!on)return B.currentTime.set.call(audio,v);st.t=Math.max(0,+v||0);st.ended=false;cmd('seek',st.t);fire('seeked');fire('timeupdate')}});
 def('paused',{get(){return on?st.paused:B.paused.get.call(audio)}});

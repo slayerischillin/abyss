@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 183,
+   "title": "Patch Note #45",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "New \"YouTube player · Skip ads\" button in the bottom-right while a YouTube song plays: it opens YouTube's player any time so you can press Skip Ad",
+    "The player card has a Hide button"
+   ]
+  },
+  {
    "version": 182,
    "title": "Patch Note #44",
    "date": "Dec 20, 2026",
