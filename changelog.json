@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 164,
+   "title": "Patch Note #27",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Fixed: the Music video button now hides the video when you tap it",
+    "The Remaster and LIVE buttons moved below the title bar so they're always clickable"
+   ]
+  },
+  {
    "version": 163,
    "title": "Patch Note #26",
    "date": "Dec 19, 2026",

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="163">
+<meta name="abyss-version" content="164">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5150,9 +5150,9 @@ const st=document.createElement('style');st.textContent=`
 #mvBg.on{opacity:1}#mvBg{contain:strict}#mvBg video{width:100%;height:100%;object-fit:cover}
 #mvBg::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(5,3,10,.45)),linear-gradient(rgba(5,3,10,.2),transparent 25%,transparent 65%,rgba(5,3,10,.7))}
 body.mvOn #fx{visibility:hidden}
-#mvChip{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
+#mvChip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:400;-webkit-app-region:no-drag;pointer-events:auto;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
 body.mvOn #mvChip{display:inline-flex}
-#rmChip{position:fixed;top:16px;right:76px;z-index:50;display:none;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#7b2ff7,#f107a3);box-shadow:0 8px 24px -10px #f107a3}#rmChip.on{display:block}
+#rmChip{position:fixed;top:58px;right:76px;z-index:400;-webkit-app-region:no-drag;pointer-events:auto;display:none;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#7b2ff7,#f107a3);box-shadow:0 8px 24px -10px #f107a3}#rmChip.on{display:block}
 #liveP{position:fixed;left:50%;bottom:calc(100% - 64px);display:none}
 `;document.head.appendChild(st);
 
@@ -5208,7 +5208,7 @@ function joinCount(){if(liveSock||typeof SUPA==='undefined')return;try{const ws=
 /* when a live song ends, jump to whatever is on air; any manual skip leaves live radio */
 const _step=step;step=function(d){if(liveOn&&d===1&&audio.ended){tuneIn();return}if(liveOn)leaveLive();return _step.apply(this,arguments)};
 audio.addEventListener('ended',()=>{if(liveOn){setTimeout(()=>{if(liveOn&&audio.ended)tuneIn()},300)}});
-const pill=document.createElement('button');pill.id='livePill';pill.style.cssText='position:fixed;top:16px;left:16px;z-index:55;display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:0;color:#fff;font-weight:800;font-size:12px;letter-spacing:.1em;background:#ff2e63;box-shadow:0 8px 24px -8px #ff2e63;cursor:pointer';
+const pill=document.createElement('button');pill.id='livePill';pill.style.cssText='position:fixed;top:58px;left:16px;z-index:400;-webkit-app-region:no-drag;display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:0;color:#fff;font-weight:800;font-size:12px;letter-spacing:.1em;background:#ff2e63;box-shadow:0 8px 24px -8px #ff2e63;cursor:pointer';
 document.body.appendChild(pill);pill.onclick=()=>openP('radio');
 function paintLive(){pill.style.display=liveOn?'inline-flex':'none';pill.innerHTML='<span style="width:8px;height:8px;border-radius:50%;background:#fff;animation:dscP 1.4s infinite"></span>LIVE · '+listeners}
 async function radioView(B,live){const p=await getPool();if(!live())return;if(!p.length){B.innerHTML='<div class="dsEmpty">The song server isn\'t answering right now.</div>';return}
@@ -5254,15 +5254,15 @@ const mv=document.createElement('div');mv.id='mvBg';mv.innerHTML='<video muted l
 const vid=mv.querySelector('video'),chip=document.createElement('button');chip.id='mvChip';chip.innerHTML='🎬 Music video · tap to hide';document.body.appendChild(chip);
 const rm=document.createElement('button');rm.id='rmChip';document.body.appendChild(rm);
 let mvFor='',mvOff=store.get('mvOff',false);
-chip.onclick=()=>{mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
-function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.pause()}catch(e){}}
+chip.addEventListener('pointerdown',e=>e.stopPropagation());chip.onclick=e=>{e.stopPropagation();mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
+function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');
   if(!isJuice(t))return;
   const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
   const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b|visuali[sz]er|lyric\s*video/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/interview|vlog|backstage|behind|live|concert|performance|studio session|freestyle|stream|podcast|documentary/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
-  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k)return;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
+  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.textContent='✨ Remaster available';rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
-audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on'))vid.play().catch(()=>{})});
+audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
 audio.addEventListener('pause',()=>{try{vid.pause()}catch(e){}});
 audio.addEventListener('seeked',()=>{if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
 audio.addEventListener('loadstart',()=>setTimeout(()=>sync(),50));
