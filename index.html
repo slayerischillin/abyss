@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="181">
+<meta name="abyss-version" content="182">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1763,8 +1763,9 @@ function cycleName(){const t=cur();if(!t)return;const all=namesOf(t);if(all.leng
 function akaOf(t){const s=t.raw,m=titleOf(t).toLowerCase();
   return[s.name,...(s.track_titles||[]),fileName(t.path)].filter((x,i,a)=>x&&x.toLowerCase()!==m&&a.findIndex(y=>y&&y.toLowerCase()===x.toLowerCase())===i).slice(0,3).join(' / ')}
 const isSC=t=>!t.raw.local&&/sound\s*cloud|\bjute\b|juice\s*the\s*kidd/i.test([(t.raw.era&&t.raw.era.name)||'',t.raw.album||''].join(' '));
-const artistOf=t=>t.raw.local||t.raw.uzi||t.raw.yt?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
-const subOf=t=>{if(isSC(t))return 'JuiceTheKidd';return (t.raw.era&&t.raw.era.name)||t.raw.album||t.raw.category||''};
+const artistOf=t=>t.raw.yt?(ytArtist(t.raw)||'YouTube Music'):t.raw.local||t.raw.uzi?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
+const ytArtist=r=>String(r.artist||'').replace(/\s-\sTopic$/,'');
+const subOf=t=>{if(t.raw.yt){const a=ytArtist(t.raw),al=t.raw.album&&t.raw.album!=='YouTube Music'&&t.raw.album!==t.raw.name?t.raw.album:'';return [a,al].filter(Boolean).join(' · ')||'YouTube Music'}if(isSC(t))return 'JuiceTheKidd';return (t.raw.era&&t.raw.era.name)||t.raw.album||t.raw.category||''};
 const coverOf=t=>covers[t.id]!==undefined?(covers[t.id]||t.art):t.art;
 
 /* ---- clock with rolling digits ---- */
@@ -5489,7 +5490,7 @@ const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments
 (()=>{
 const WRAP='https://slayerischillin.github.io/abyss/yt.html';
 const big=u=>String(u||'').replace(/=w\d+-h\d+[^&?]*$/,'=w544-h544-l90-rj');
-window.abyssYtTrack=x=>api.toTrack({id:'ytm:'+x.id,yt:x.id,name:x.title,artist:x.channel||x.artist||'',album:x.album||'YouTube Music',length:x.length||'',art:big(x.art),category:'youtube'});
+window.abyssYtTrack=x=>api.toTrack({id:'ytm:'+x.id,yt:x.id,name:x.title,artist:String(x.channel||x.artist||'').replace(/\s-\sTopic$/,''),album:x.album||'YouTube Music',length:x.length||'',art:big(x.art),category:'youtube'});
 const D=n=>{for(let o=Object.getPrototypeOf(audio);o;o=Object.getPrototypeOf(o)){const d=Object.getOwnPropertyDescriptor(o,n);if(d)return d}};
 const B={};['src','currentTime','paused','duration','volume','readyState','ended','muted','playbackRate'].forEach(n=>B[n]=D(n));
 const oPlay=audio.play.bind(audio),oPause=audio.pause.bind(audio);

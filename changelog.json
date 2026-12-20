@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 182,
+   "title": "Patch Note #44",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music songs show the real artist (and album) under the title instead of \"YouTube Music\"",
+    "Artist names no longer end in \" - Topic\""
+   ]
+  },
+  {
    "version": 181,
    "title": "Patch Note #43",
    "date": "Dec 20, 2026",
