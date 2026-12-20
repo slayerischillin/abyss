@@ -34,6 +34,7 @@ public class AbyssPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var art: MPMediaItemArtwork?
     private var artURL = ""
     private var obs: [NSKeyValueObservation] = []
+    private var itemObs: NSKeyValueObservation?
 
     override public func load() {
         let s = AVAudioSession.sharedInstance()
@@ -55,6 +56,13 @@ public class AbyssPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             self.player.removeAllItems()
             let it = AVPlayerItem(url: u)
+            // tell the page when iOS can't open the song, so it can switch to the in-app player and say why
+            self.itemObs = it.observe(\.status, options: [.new]) { [weak self] item, _ in
+                guard item.status == .failed else { return }
+                let e = item.error as NSError?
+                let msg = (e?.localizedDescription ?? "can't open this song") + (e.map { " (\($0.code))" } ?? "")
+                DispatchQueue.main.async { self?.emit(["type": "error", "message": msg]) }
+            }
             self.player.insert(it, after: nil)
             self.info = meta; self.info["url"] = s; self.nextInfo = [:]
             if at > 0 { self.player.seek(to: CMTime(seconds: at, preferredTimescale: 600)) }

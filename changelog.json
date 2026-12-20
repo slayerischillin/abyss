@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 193,
+   "title": "Patch Note #55",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Phones: a song stuck at 0:00 for 10 seconds now switches to the in-app player and tells you why, instead of sitting there silent",
+    "Phones: skipping songs works again (a check added with YouTube Music broke it)",
+    "iPhone app (new IPA): says exactly why iOS can't open a song"
+   ]
+  },
+  {
    "version": 192,
    "title": "Patch Note #54",
    "date": "Dec 20, 2026",

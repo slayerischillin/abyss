@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="192">
+<meta name="abyss-version" content="193">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1681,15 +1681,16 @@ class NativeAudio extends EventTarget{
     if(this._el){this._el.pause()}
     if(u===this._native)return;        /* the phone already moved on to this song by itself */
     this._native=u;this._dur=NaN;this._pos=0;this._posAt=performance.now();this._paused=true;
-    this._gotState=false;this.P.load(Object.assign({url:u,autoplay:false},this._meta())).catch(e=>this._fallback(e));this._fire('loadstart')}
+    this._gotState=false;this._started=false;this.P.load(Object.assign({url:u,autoplay:false},this._meta())).catch(e=>this._fallback(e));this._fire('loadstart')}
   play(){if(this._localMode)return this._elx().play();
     if(!this._unl&&Capacitor.getPlatform()==='ios'){this._unl=true;try{const a=this._elx();if(!a.src){a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';a.play().then(()=>{if(!this._fb)a.pause()}).catch(()=>{})}}catch(e){}}
-    if(this._paused){this._paused=false;this._posAt=performance.now();this._fire('play')}
-    clearTimeout(this._wd);this._wd=setTimeout(()=>{if(!this._gotState&&!this._paused&&!this._localMode)this._fallback('no response')},9000);
+    this._ended=false;if(this._paused){this._paused=false;this._posAt=performance.now();this._fire('play')}
+    clearTimeout(this._wd);const src0=this._src;this._wd=setTimeout(()=>{if(this._paused||this._localMode||this._src!==src0)return;if(!this._gotState)this._fallback('no response');else if(!this._started)this._fallback('stuck at 0:00, '+(this._buf?'still loading':'not starting'))},10000);
     return this.P.play().then(()=>{}).catch(e=>{this._fallback(e)})}
   pause(){if(this._localMode){this._el&&this._el.pause();return}
     if(!this._paused){this._pos=this.currentTime;this._paused=true;this._fire('pause')}this.P.pause().catch(()=>{})}
   get paused(){return this._localMode?(!this._el||this._el.paused):this._paused}
+  get ended(){return this._localMode?!!(this._el&&this._el.ended):!!this._ended}
   get currentTime(){if(this._localMode)return this._el?this._el.currentTime:0;
     return this._pos+(this._paused?0:Math.max(0,(performance.now()-this._posAt)/1000*this._rate))}
   set currentTime(v){if(this._localMode){this._el&&(this._el.currentTime=v);return}
@@ -1711,16 +1712,16 @@ class NativeAudio extends EventTarget{
   updateInfo(){if(!this._localMode&&this._native)this.P.updateInfo(this._meta()).catch(()=>{})}
   _on(e){if(this._localMode&&e.type!=='action')return;
     switch(e.type){
-      case'state':{this._gotState=true;if(e.playing){try{localStorage.removeItem('nativeBad2')}catch(x){}}this._pos=+e.position||0;this._posAt=performance.now();
+      case'state':{this._gotState=true;this._buf=!!e.buffering;if(e.playing&&(+e.position||0)>0.2)this._started=true;if(e.playing){try{localStorage.removeItem('nativeBad2')}catch(x){}}this._pos=+e.position||0;this._posAt=performance.now();
         if(e.duration>0&&e.duration!==this._dur){const first=!isFinite(this._dur);this._dur=e.duration;if(first)this._fire('loadedmetadata');this._fire('durationchange')}
         const p=!e.wants;if(p!==this._paused){this._paused=p;this._fire(p?'pause':'play')}
         if(e.playing&&!this._was)this._fire('playing');this._was=!!e.playing;this._fire('timeupdate');break}
       case'seeked':this._fire('seeked');break;
-      case'ended':this._paused=true;this._fire('pause');this._fire('ended');break;
-      case'advanced':this._native=this._src=e.url||'';this._dur=NaN;this._pos=0;this._posAt=performance.now();this._fire('ended');break;
+      case'ended':this._ended=true;this._paused=true;this._fire('pause');this._fire('ended');break;
+      case'advanced':this._started=true;this._native=this._src=e.url||'';this._dur=NaN;this._pos=0;this._posAt=performance.now();this._fire('ended');break;
       case'cmdDone':try{window.abyssCmdDone&&abyssCmdDone(e.id)}catch(x){}break;
       case'action':if(e.action==='next')step(1);else if(e.action==='prev')$('#prev').click();else if(e.action==='like'){const t=cur();if(t)toggleLike(t)}else if(e.action==='shuffle')$('#shuf').click();break;
-      case'error':this.error={message:e.message};this._fire('error');break}}
+      case'error':if(!this._started&&!this._paused){this._fallback(e.message||'error');break}this.error={message:e.message};this._fire('error');break}}
 }
 ['play','pause','ended','timeupdate','error','playing','loadedmetadata','seeked','ratechange','loadstart','waiting','canplay','durationchange'].forEach(n=>
   Object.defineProperty(NativeAudio.prototype,'on'+n,{get(){return this._h[n]||null},set(f){this._h[n]=f}}));
