@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 170,
+   "title": "Patch Note #33",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Linked accounts: YouTube Music and SoundCloud show their own icons",
+    "Fixed: the YouTube Link button now opens Google sign-in, and any problem shows right in Settings"
+   ]
+  },
+  {
    "version": 169,
    "title": "Patch Note #32",
    "date": "Dec 19, 2026",
