@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 174,
+   "title": "Patch Note #36",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube player fixed: videos no longer skip straight away. YouTube was rejecting the player because the desktop app has no web address, so it now plays through a small Abyss page on the web",
+    "If a video really can't play, the message now says why (removed, private, or the owner blocks playing outside YouTube)"
+   ]
+  },
+  {
    "version": 173,
    "title": "Patch Note #35",
    "date": "Dec 20, 2026",

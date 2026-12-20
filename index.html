@@ -5325,12 +5325,17 @@ async function playX(i){if(i<0||i>=q.length){P.classList.remove('on');stopAll();
   P.classList.add('on');P.classList.toggle('sc',it.src==='sc');const tag=P.querySelector('.xSrc');tag.className='xSrc '+it.src;tag.textContent=it.src==='yt'?'YOUTUBE':'SOUNDCLOUD';
   P.querySelector('.xb b').textContent=it.title||'Loading…';P.querySelector('.xb small').textContent=it.channel||'';
   const fr=P.querySelector('.fr');
-  if(it.src==='yt'){fr.innerHTML='<div id="xYt"></div>';await loadJs('https://www.youtube.com/iframe_api');
-    const go=()=>{ytP=new YT.Player('xYt',{videoId:it.id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin},events:{onStateChange:e=>{if(e.data===0)playX(qi+1);if(e.data===1)try{audio.pause()}catch(x){}},onError:()=>{toast('This video can\'t be played inside Abyss. Skipping.');playX(qi+1)}}})};
-    if(window.YT&&YT.Player)go();else{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();go()}}}
+  if(it.src==='yt'){/* YouTube refuses file:// pages (error 153), so play through the hosted https wrapper */
+    fr.innerHTML='<iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen src="https://slayerischillin.github.io/abyss/yt.html?v='+encodeURIComponent(it.id)+'"></iframe>';
+    const w=fr.querySelector('iframe'),cmd=c=>{try{w.contentWindow.postMessage({abyssYtCmd:c},'*')}catch(x){}};
+    ytP={pauseVideo:()=>cmd('pause'),destroy:()=>{}};ytP.win=w.contentWindow}
   else{fr.innerHTML='<iframe allow="autoplay" src="https://w.soundcloud.com/player/?'+new URLSearchParams({url:it.url,auto_play:'true',visual:'true',show_comments:'false',hide_related:'true'})+'"></iframe>';await loadJs('https://w.soundcloud.com/player/api.js');
     try{scW=SC.Widget(fr.querySelector('iframe'));scW.bind(SC.Widget.Events.FINISH,()=>playX(qi+1));scW.bind(SC.Widget.Events.PLAY,()=>{try{audio.pause()}catch(x){}scW.getCurrentSound(s=>{if(s){P.querySelector('.xb b').textContent=s.title;P.querySelector('.xb small').textContent=(s.user&&s.user.username)||''}})})}catch(e){}}}
 P.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const a=b.dataset.x;if(a==='next')playX(qi+1);else if(a==='close'){q=[];qi=-1;stopAll();P.classList.remove('on')}else if(a==='mini')P.classList.toggle('mini')});
+/* events from the hosted YouTube wrapper */
+addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!ytP||e.source!==ytP.win)return;
+  if(d.ev==='state'){if(d.data===0)playX(qi+1);if(d.data===1)try{audio.pause()}catch(x){}}
+  else if(d.ev==='error'){const why={2:'bad video link',5:'player error',100:'video removed or private',101:'owner blocks embedding',150:'owner blocks embedding',153:'player setup error'}[d.data]||'error '+d.data;toast('YouTube can\'t play this one ('+why+'). Skipping.');playX(qi+1)}});
 /* when Abyss plays its own song, the YouTube/SoundCloud player pauses */
 audio.addEventListener('play',()=>{try{ytP&&ytP.pauseVideo&&ytP.pauseVideo()}catch(e){}try{scW&&scW.pause()}catch(e){}});
 function fromLink(u){const id=yid(u);if(id)return{src:'yt',id,title:'YouTube video',url:u};if(isSC(u))return{src:'sc',url:u.split('?')[0],title:'SoundCloud'};return null}
