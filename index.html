@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="187">
+<meta name="abyss-version" content="188">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1705,7 +1705,7 @@ class NativeAudio extends EventTarget{
   get readyState(){return isFinite(this.duration)?4:0}
   load(){}
   canPlayType(){return'probably'}
-  setNext(t){if(this._localMode||!t||!t.src||this._isLocal(t.src)||/^ytm:/.test(t.src)){this.P.setNext({url:''}).catch(()=>{});return}
+  setNext(t){if(this._localMode||!t||!t.src||this._isLocal(t.src)||/^(ytm|sp|scm):/.test(t.src)){this.P.setNext({url:''}).catch(()=>{});return}
     let m={};try{const c=shownCover(t);m={title:titleOf(t),artist:artistOf(t),album:isSC(t)?'SoundCloud era':subOf(t),art:/^https:/.test(c)?c:''}}catch{}
     this.P.setNext(Object.assign({url:t.src},m)).catch(()=>{})}
   updateInfo(){if(!this._localMode&&this._native)this.P.updateInfo(this._meta()).catch(()=>{})}
@@ -1731,7 +1731,7 @@ const coverEl=$('#cover');
 /* ---- API adapter ---- */
 const api={
   headers:()=>cfg.token?{Authorization:'Token '+cfg.token}:{},
-  toTrack(s){if(s.yt)return{id:s.id,raw:s,path:null,src:'ytm:'+s.yt,art:s.art||''};if(s.unleaked){const m=(window.__ulMap||{})[s.id]||{};return{id:s.id,raw:s,path:null,src:m.src||null,art:m.art||''}}if(s.local)return{id:s.id,raw:s,path:null,src:localUrl[s.id]||null,art:localArt[s.id]||''};const p=s.path;return{id:s.id,raw:s,path:p,
+  toTrack(s){if(s.yt)return{id:s.id,raw:s,path:null,src:'ytm:'+s.yt,art:s.art||''};if(s.ext)return{id:s.id,raw:s,path:null,src:s.ext,art:s.art||''};if(s.unleaked){const m=(window.__ulMap||{})[s.id]||{};return{id:s.id,raw:s,path:null,src:m.src||null,art:m.art||''}}if(s.local)return{id:s.id,raw:s,path:null,src:localUrl[s.id]||null,art:localArt[s.id]||''};const p=s.path;return{id:s.id,raw:s,path:p,
     src:p?cfg.base+'/files/download/?path='+encodeURIComponent(p):null,
     art:p?cfg.base+'/files/cover-art/?path='+encodeURIComponent(p)+'&size=512':''}},
   pickAudio(x){const aud=/\.(mp3|m4a|wav|flac|ogg|aac|opus|wma)$/i;let f=x.file_names;if(typeof f==='string'){try{f=JSON.parse(f)}catch{f=f.split(/\s*[,;\n]\s*/)}}
@@ -1754,7 +1754,7 @@ let nm=store.get('nm',{});
 function namesOf(t){if(t&&t.raw&&t.raw.category==='session_edit')return[titleOf(t)];const s=t.raw,seen=new Set();return[s.name,...(s.track_titles||[]),fileName(t.path)].map(clean).filter(x=>{const k=x.toLowerCase();if(x.length<2||seen.has(k))return false;seen.add(k);return true})}
 const POPULAR=new Set(['smile','in my head','muddy','takeover','wraith','friends die','already dead','run','armed and dangerous','lean wit me','lose my mind','time','bel-air','chasing the dragon','compromise','pokemon','pokémon','codependent','hypnotic','runaway','dome','facetious','franklin','adore you','i go hard','toxic humans','never switch','westin','biscotti','bonjour','red moonlight','do the most','lovers lane','flintstones','haunted by real life','slenderman','tales of the toxic','nintendo','rich and blind','cigarettes','righteous','wishing well','bad energy','conversations','burn','fighting demons','party by myself','doom','girl of my dreams','man of the year','rockstar status','feline','black and white','hate me',"life's a mess",'come & go','lucid dreams','all girls are the same','legends','robbery','empty','wasted','ring ring','hear me calling','bandit','sometimes','go hard']);
 function titleOf(t){const v=titleOf0(t);return typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v}
-function titleOf0(t){if(nm[t.id])return nm[t.id];const s=t.raw;if(s.uzi||s.yt)return s.name;if(s.category==='session_edit')return (typeof seNames!=='undefined'&&seNames[s.path])||String(s.name).replace(/\s*[\[(]\s*(session\s*edit|sessions?)\s*[\])]\s*/ig,' ').replace(/\s{2,}/g,' ').trim();
+function titleOf0(t){if(nm[t.id])return nm[t.id];const s=t.raw;if(s.uzi||s.yt||s.ext)return s.name;if(s.category==='session_edit')return (typeof seNames!=='undefined'&&seNames[s.path])||String(s.name).replace(/\s*[\[(]\s*(session\s*edit|sessions?)\s*[\])]\s*/ig,' ').replace(/\s{2,}/g,' ').trim();
   if(cfg.names==='site')return s.name;if(cfg.names==='file')return fileName(t.path)||s.name;
   if(s.category==='released'&&s.name)return clean(s.name)||s.name;
   const all=namesOf(t),pop=all.find(x=>POPULAR.has(x.toLowerCase()));if(pop)return pop;
@@ -1764,9 +1764,9 @@ function cycleName(){const t=cur();if(!t)return;const all=namesOf(t);if(all.leng
 function akaOf(t){const s=t.raw,m=titleOf(t).toLowerCase();
   return[s.name,...(s.track_titles||[]),fileName(t.path)].filter((x,i,a)=>x&&x.toLowerCase()!==m&&a.findIndex(y=>y&&y.toLowerCase()===x.toLowerCase())===i).slice(0,3).join(' / ')}
 const isSC=t=>!t.raw.local&&/sound\s*cloud|\bjute\b|juice\s*the\s*kidd/i.test([(t.raw.era&&t.raw.era.name)||'',t.raw.album||''].join(' '));
-const artistOf=t=>String(artistOf0(t)).replace(/xxxtentacion/gi,'XXXTENTAMID');const artistOf0=t=>t.raw.yt?(ytArtist(t.raw)||'YouTube Music'):t.raw.local||t.raw.uzi?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
+const artistOf=t=>String(artistOf0(t)).replace(/xxxtentacion/gi,'XXXTENTAMID');const artistOf0=t=>t.raw.yt||t.raw.ext?(ytArtist(t.raw)||t.raw.album||'YouTube Music'):t.raw.local||t.raw.uzi?(t.raw.artist||'Unknown artist'):isSC(t)?'JuiceTheKidd':'Juice WRLD';
 const ytArtist=r=>String(r.artist||'').replace(/\s-\sTopic$/,'');
-const subOf=t=>{if(t.raw.yt){const a=ytArtist(t.raw),al=t.raw.album&&t.raw.album!=='YouTube Music'&&t.raw.album!==t.raw.name?t.raw.album:'';return [a,al].filter(Boolean).join(' · ')||'YouTube Music'}if(isSC(t))return 'JuiceTheKidd';return (t.raw.era&&t.raw.era.name)||t.raw.album||t.raw.category||''};
+const subOf=t=>{if(t.raw.yt||t.raw.ext){const a=ytArtist(t.raw),al=t.raw.album&&t.raw.album!=='YouTube Music'&&t.raw.album!==t.raw.name?t.raw.album:'';return [a,al].filter(Boolean).join(' · ')||'YouTube Music'}if(isSC(t))return 'JuiceTheKidd';return (t.raw.era&&t.raw.era.name)||t.raw.album||t.raw.category||''};
 const coverOf=t=>covers[t.id]!==undefined?(covers[t.id]||t.art):t.art;
 
 /* ---- clock with rolling digits ---- */
@@ -2381,7 +2381,7 @@ function qInsertAt(){let i=idx+1;while(i<queue.length&&queue[i]._q)i++;return i}
 const qCopy=t=>({...t,_q:true});
 function playNext(t){if(!queue.length||idx<0){queue=[t];play(0);return}queue.splice(idx+1,0,qCopy(t));afterQ();toast('Playing next: '+titleOf(t))}
 function addQueue(t){if(!queue.length||idx<0){queue=[t];play(0);return}queue.splice(qInsertAt(),0,qCopy(t));afterQ();toast('Added to queue: '+titleOf(t))}
-function afterQ(){paintQueue();renderQ();if(audio.setNext){if(!shuffle&&repeat!==2)audio.setNext(queue[idx+1])}else if(cfg.pre!==false&&queue[idx+1]&&!/^ytm:/.test(queue[idx+1].src))pre.src=queue[idx+1].src}
+function afterQ(){paintQueue();renderQ();if(audio.setNext){if(!shuffle&&repeat!==2)audio.setNext(queue[idx+1])}else if(cfg.pre!==false&&queue[idx+1]&&!/^(ytm|sp|scm):/.test(queue[idx+1].src))pre.src=queue[idx+1].src}
 /* the old row "+" button now uses Play next with the queue tag */
 function renderQ(){const w=$('#qWin');if(!w.classList.contains('open'))return;const box=$('#qRes');box.innerHTML='';
   const mk=(t,n,lab)=>{const b=document.createElement('button');b.className='row'+(n===idx?' now':'');b.draggable=n>idx;
@@ -5099,7 +5099,7 @@ async function browse(path,search,size=300){const k=path+'|'+search;if(fcache[k]
     const r=await fetch(cfg.base+'/files/browse/?'+new URLSearchParams(Object.assign({path,page_size:size},search?{search}:{})),{headers:api.headers?api.headers():{},signal:ctl.signal});clearTimeout(tm);
     if(!r.ok)return[];const j=await r.json();return fcache[k]=(j.items||j.results||[])}catch(e){return[]}}
 const titleCore=t=>core((t.raw&&t.raw.name)||titleOf(t));
-const isJuice=t=>t&&t.raw&&!t.raw.uzi&&!t.raw.yt&&!t.raw.local&&!t.raw.unleaked&&!t.raw.fileTrack;
+const isJuice=t=>t&&t.raw&&!t.raw.uzi&&!t.raw.yt&&!t.raw.ext&&!t.raw.local&&!t.raw.unleaked&&!t.raw.fileTrack;
 const unreleased=t=>isJuice(t)&&(/unreleased|unsurfaced|session|leak/i.test(String(t.raw.category||''))||!/released/i.test(String(t.raw.category||'')));
 /* a file from the archive folders as a playable track */
 function fileTrack(it,kind,base){const name=it.name.replace(/\.[a-z0-9]{2,4}$/i,'');
@@ -5469,25 +5469,39 @@ async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=nul
       body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
     if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
   items.ytm=true;return items}
-const X_RE=/x{3}tentacion|\bxxx\b/i,X_OK=/juice\s*wrld|kodak\s*black/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
-const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(!X_RE.test(t+' '+c)||X_OK.test(t+' '+c))return false;const k=t.toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9]/g,'');return!X_SONGS.has(k)};
+const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_OK=/juice\s*wrld|kodak\s*black/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
+const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(!X_RE.test(t+' '+c)||X_OK.test(t+' '+c))return false;return!xPick(t)};const xPick=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const n of X_SONGS)if(k.includes(n))return true;return false};
 const xMid=v=>typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v;
-window.abyssXBanned=xBanned;window.abyssXMid=xMid;
+window.abyssXBanned=xBanned;window.abyssXPick=t=>X_RE.test(t)&&xPick(t);window.abyssXMid=xMid;
 async function ytFind(q,kind){const r=await ytFind0(q,kind);if(!r)return r;const o=r.filter(x=>!xBanned(x)).map(x=>Object.assign({},x,{title:xMid(x.title),channel:xMid(x.channel)}));o.ytm=r.ytm;return o}
 async function ytFind0(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
   try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(d.ytm){const a=d.items||[];a.ytm=true;return a}}catch(e){}
   try{const a=await ytmDirect(q,kind==='mv');if(a.length)return a}catch(e){}
   try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});if(!r.ok)return null;const d=await r.json(),a=d.items||[];a.ytm=!!d.ytm;return a}catch(e){return null}}
 window.abyssYtFind=ytFind;
-const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff}';document.head.appendChild(st);
-let ytQ='',ytItems=[],tm;const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function paintYt(){const box=$('#res');box.querySelectorAll('.ytmSec').forEach(x=>x.remove());if($('#view').value!=='lib'||!ytItems.length||ytQ!==$('#q').value.trim())return;
-  const sec=document.createElement('div');sec.className='ytmSec';sec.innerHTML='<div class="ytmHead"><img alt="" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/6/6a/Youtube_Music_icon.svg">YOUTUBE MUSIC</div>';
-  ytItems.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm">YT MUSIC</i></b><small>'+H([x.channel,x.album].filter(Boolean).join(' • '))+'</small></div><em class="len">'+H(x.length||'')+'</em>';
-    b.onclick=()=>{queue=ytItems.map(window.abyssYtTrack);play(i)};sec.appendChild(b)});box.appendChild(sec)}
+const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff;margin-left:4px}.ytmHead .srcDot{width:12px;height:12px;border-radius:50%;display:inline-block}';document.head.appendChild(st);
+let tm,extQ='';const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* search order the user picked: Abyss > Spotify > SoundCloud > YouTube Music */
+const SRCS=[{k:'sp',name:'SPOTIFY',tag:'SPOTIFY',c:'#1db954'},{k:'sc',name:'SOUNDCLOUD',tag:'SOUNDCLOUD',c:'#ff5500'},{k:'yt',name:'YOUTUBE MUSIC',tag:'YT MUSIC',c:'#ff0033',img:'https://upload.wikimedia.org/wikipedia/commons/6/6a/Youtube_Music_icon.svg'}];
+const got={sp:[],sc:[],yt:[]};
+const nk=v=>String(v||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/\s(feat|ft|with)\b.*$/,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const fa=c=>nk(String(c||'').split(/,|&|\sx\s|\sand\s/i)[0]);
+const trackOf=(k,x)=>k==='yt'?window.abyssYtTrack(x):window.abyssExtTrack(k,x);
+function paintYt(){const box=$('#res');box.querySelectorAll('.ytmSec').forEach(x=>x.remove());if($('#view').value!=='lib'||extQ!==$('#q').value.trim())return;
+  const seen=new Set();(list||[]).forEach(t=>{const r=t.raw||{};if(!r.yt&&!r.ext&&!r.uzi&&!r.local)seen.add(nk(titleOf(t))+'|juicewrld')});
+  SRCS.forEach(S=>{const items=got[S.k].filter(x=>{const key=nk(x.title)+'|'+fa(x.channel);if(seen.has(key))return false;seen.add(key);return true});if(!items.length)return;
+    const sec=document.createElement('div');sec.className='ytmSec';sec.innerHTML='<div class="ytmHead">'+(S.img?'<img alt="" referrerpolicy="no-referrer" src="'+S.img+'">':'<i class="srcDot" style="background:'+S.c+'"></i>')+S.name+'</div>';
+    items.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm" style="background:'+S.c+'">'+S.tag+'</i>'+(x.preview?'<i class="tag ytm" style="background:#555">PREVIEW</i>':'')+'</b><small>'+H([x.channel,x.album].filter(Boolean).join(' • '))+'</small></div><em class="len">'+H(x.length||'')+'</em>';
+      b.onclick=()=>{queue=items.map(y=>trackOf(S.k,y));play(i)};sec.appendChild(b)});box.appendChild(sec)})}
+async function extFind(k,q){try{const d=await(await fetch(SUPA.url+'/functions/v1/'+k+'?'+new URLSearchParams({q}),{headers:{apikey:SUPA.key}})).json();
+  return(d.items||[]).filter(x=>!xBanned(x)).map(x=>Object.assign({},x,{title:xMid(x.title),channel:xMid(x.channel)}))}catch(e){return[]}}
 const _r=renderList;renderList=function(){_r.apply(this,arguments);try{paintYt()}catch(e){}};
 const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments);const q=$('#q').value.trim();
-  if(reset&&$('#view').value==='lib'&&q.length>1&&q!==ytQ){clearTimeout(tm);tm=setTimeout(async()=>{if($('#q').value.trim()!==q)return;const items=await ytFind(q);if($('#q').value.trim()!==q)return;ytItems=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));ytQ=q;paintYt()},600)}else paintYt();return r};
+  if(reset&&$('#view').value==='lib'&&q.length>1&&q!==extQ){clearTimeout(tm);tm=setTimeout(()=>{if($('#q').value.trim()!==q)return;extQ=q;got.sp=[];got.sc=[];got.yt=[];paintYt();
+    const put=(k,a)=>{if(extQ!==q)return;got[k]=a||[];paintYt()};
+    extFind('sp',q).then(a=>put('sp',a));extFind('sc',q).then(a=>put('sc',a));
+    Promise.all([ytFind(q),/x{3}|freddy|ghetto|bad\s*vibes|ex\s*b/i.test(q)?ytFind(q,'mv').catch(()=>[]):[]]).then(([items,vids])=>{const a=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));
+      put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
 })();
 
 /* ================= v178: YouTube Music songs play in the main player =================
@@ -5497,11 +5511,33 @@ const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments
 const WRAP='https://slayerischillin.github.io/abyss/yt.html';
 const big=u=>String(u||'').replace(/=w\d+-h\d+[^&?]*$/,'=w544-h544-l90-rj');
 window.abyssYtTrack=x=>api.toTrack({id:'ytm:'+x.id,yt:x.id,name:x.title,artist:String(x.channel||x.artist||'').replace(/\s-\sTopic$/,''),album:x.album||'YouTube Music',length:x.length||'',art:big(x.art),category:'youtube'});
+window.abyssExtTrack=(k,x)=>{const src=(k==='sp'?'sp:':'scm:')+x.id;return api.toTrack({id:src,ext:src,name:x.title,artist:x.channel||'',album:x.album||(k==='sp'?'Spotify':'SoundCloud'),length:x.length||'',art:x.art||'',url:x.url||'',category:k==='sp'?'spotify':'soundcloud'})};
+/* Spotify (official iFrame API) and SoundCloud (official Widget API) adapters speak the same events as the YouTube wrapper:
+   ready, state (1 playing, 2 paused, 3 buffering, 0 ended), time {t,d}, error */
+let spApi=null;const spWait=[];window.onSpotifyIframeApiReady=A=>{spApi=A;spWait.splice(0).forEach(f=>f(A))};
+const spGet=()=>new Promise(r=>{if(spApi)return r(spApi);spWait.push(r);if(!document.getElementById('spApiJs')){const j=document.createElement('script');j.id='spApiJs';j.async=true;j.src='https://open.spotify.com/embed/iframe-api/v1';document.head.appendChild(j)}});
+function spAdapter(id,host,emit){let c=null,dead=false,started=false,was=false,lastT=0,pend=0;
+  spGet().then(A=>{if(dead)return;const el=document.createElement('div');host.appendChild(el);
+    A.createController(el,{uri:'spotify:track:'+id,width:'100%',height:'100%'},ctrl=>{if(dead){try{ctrl.destroy()}catch(e){}return}c=ctrl;let rd=false;
+      ctrl.addListener('ready',()=>{if(!rd){rd=true;emit('ready')}});
+      ctrl.addListener('playback_update',e=>{const v=e.data||{},d=(v.duration||0)/1000,t=(v.position||0)/1000;
+        if(v.isBuffering)emit('state',3);else if(!v.isPaused){if(pend){const p=pend;pend=0;try{c.seek(p)}catch(x){}}was=true;lastT=t;emit('state',1)}
+        else if(was&&d>0&&Math.max(t,lastT)>=d-2){was=false;emit('state',0);return}else emit('state',2);emit('time',{t,d})})})});
+  return{cmd(k,v){if(!c)return;try{if(k==='play'){if(started)c.resume();else{started=true;c.play()}}else if(k==='pause')c.pause();else if(k==='seek'){if(started)c.seek(+v||0);else pend=+v||0}}catch(e){}},
+    destroy(){dead=true;try{c&&c.destroy()}catch(e){}}}}
+let scP=null;const scGet=()=>scP||(scP=new Promise((r,j)=>{if(window.SC&&SC.Widget)return r(SC);const x=document.createElement('script');x.src='https://w.soundcloud.com/player/api.js';x.onload=()=>r(window.SC);x.onerror=()=>{scP=null;j()};document.head.appendChild(x)}));
+function scAdapter(id,host,emit){let w=null,dead=false,d=0;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.style.cssText='width:100%;height:100%;border:0';
+  f.src='https://w.soundcloud.com/player/?'+new URLSearchParams({url:'https://api.soundcloud.com/tracks/'+id,auto_play:'false',visual:'true',show_comments:'false',hide_related:'true',show_teaser:'false'});host.appendChild(f);
+  scGet().then(SC=>{if(dead)return;w=SC.Widget(f);const E=SC.Widget.Events;
+    w.bind(E.READY,()=>w.getDuration(ms=>{d=(ms||0)/1000;emit('ready')}));
+    w.bind(E.PLAY,()=>emit('state',1));w.bind(E.PAUSE,()=>emit('state',2));w.bind(E.FINISH,()=>emit('state',0));
+    w.bind(E.PLAY_PROGRESS,e=>emit('time',{t:(e.currentPosition||0)/1000,d}));w.bind(E.ERROR,()=>emit('error','SoundCloud error'))}).catch(()=>emit('error','the SoundCloud player didn\'t load'));
+  return{cmd(k,v){if(!w)return;if(k==='play')w.play();else if(k==='pause')w.pause();else if(k==='seek')w.seekTo((+v||0)*1000);else if(k==='vol')w.setVolume(Math.round((+v||0)*100))},destroy(){dead=true;f.remove()}}}
 const D=n=>{for(let o=Object.getPrototypeOf(audio);o;o=Object.getPrototypeOf(o)){const d=Object.getOwnPropertyDescriptor(o,n);if(d)return d}};
 const B={};['src','currentTime','paused','duration','volume','readyState','ended','muted','playbackRate'].forEach(n=>B[n]=D(n));
 const oPlay=audio.play.bind(audio),oPause=audio.pause.bind(audio);
 const fire=n=>{try{audio._fire?audio._fire(n):audio.dispatchEvent(new Event(n))}catch(e){}};
-let on=false,cur='',f=null,win=null,want=false,ready=false,st={t:0,d:NaN,paused:true,ended:false},ys=-1,adT=0;
+let on=false,cur='',kind='ytm',ad=null,gen=0,f=null,win=null,want=false,ready=false,st={t:0,d:NaN,paused:true,ended:false},ys=-1,adT=0;
 /* YouTube reports no ad events: if playback was asked for but the video isn't playing after 2.5s, it's an ad.
    Show YouTube's own player so its Skip Ad button can be pressed. */
 const ads=document.createElement('style');ads.textContent='iframe.ytAd{left:auto!important;right:24px!important;bottom:150px!important;width:400px!important;height:225px!important;opacity:1!important;pointer-events:auto!important;z-index:600!important;border-radius:14px!important;box-shadow:0 20px 60px -10px #000}#ytAdTag{position:fixed;right:24px;bottom:383px;z-index:601;display:none;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(16,11,24,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);color:#f3eefc;font:600 12px system-ui;box-shadow:0 10px 30px -10px #000}#ytAdTag.on{display:flex}#ytAdTag i{font-style:normal;font-weight:800;font-size:10px;letter-spacing:.08em;padding:2px 6px;border-radius:6px;background:#ff3355;color:#fff}#ytAdTag button{border:0;border-radius:999px;padding:5px 12px;background:#fff;color:#111;font:700 12px system-ui;cursor:pointer}@media(max-width:600px){iframe.ytAd{right:12px!important;left:12px!important;width:auto!important;bottom:170px!important;height:200px!important}#ytAdTag{right:12px;bottom:378px}}body.mini iframe.ytAd{inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:2147483600!important}#ytBtn{position:relative}#ytBtn.open{color:#ff3355}#ytBtn.ad{color:#ff3355;filter:drop-shadow(0 0 6px rgba(255,51,85,.8));animation:ytPulse 1.4s ease-in-out infinite}#ytBtn.ad::after{content:"AD";position:absolute;top:-3px;right:-5px;padding:1px 4px;border-radius:5px;background:#ff3355;color:#fff;font:800 8px/1.2 system-ui;letter-spacing:.04em}@keyframes ytPulse{50%{filter:drop-shadow(0 0 1px rgba(255,51,85,.3))}}';document.head.appendChild(ads);
@@ -5511,27 +5547,31 @@ show.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentC
 (function place(){const ap=document.getElementById('addPl');if(ap)ap.after(show);else setTimeout(place,500)})();
 show.onclick=e=>{e.stopPropagation();f&&f.classList.contains('ytAd')?adOff():adOn()};
 const adOn=auto=>{if(!f||!on)return;window.__ytAd=true;f.classList.add('ytAd');show.classList.add('open');show.classList.toggle('ad',auto===true)};
-const adOff=()=>{clearTimeout(adT);window.__ytAd=false;if(f)f.classList.remove('ytAd');show.classList.remove('open','ad');show.hidden=!(on&&f)};
-const adWatch=()=>{clearTimeout(adT);adT=setTimeout(()=>{if(on&&want&&ys!==1)adOn(true)},2500)};
-const cmd=(c,v)=>{try{win&&ready&&win.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
+const adOff=()=>{clearTimeout(adT);window.__ytAd=false;if(f)f.classList.remove('ytAd');show.classList.remove('open','ad');show.hidden=!(on&&f&&kind==='ytm')};
+const adWatch=()=>{clearTimeout(adT);if(kind!=='ytm')return;adT=setTimeout(()=>{if(on&&want&&ys!==1)adOn(true)},2500)};
+const cmd=(c,v)=>{try{if(!ready)return;if(ad)ad.cmd(c,v);else win&&win.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
 const vol=()=>B.muted.get.call(audio)?0:B.volume.get.call(audio);
-function kill(){if(f)f.remove();f=win=null;ready=false;ys=-1;adOff()}
-function load(id){kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';
+function kill(){gen++;if(ad)ad.destroy();ad=null;if(f)f.remove();f=win=null;ready=false;ys=-1;adOff()}
+function load(u){kind=u.split(':')[0];const id=u.slice(kind.length+1);
+  if(kind!=='ytm'){kill();const g=gen;f=document.createElement('div');f.style.cssText='position:fixed;left:0;bottom:0;width:300px;height:380px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(f);
+    const emit=(e,data)=>{if(g===gen&&on)ev({ev:e,data})};ad=(kind==='sp'?spAdapter:scAdapter)(id,f,emit);return}
+  kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';
   f.style.cssText='position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;border:0';
   f.src=WRAP+'?'+new URLSearchParams({v:id,a:1,r:3});/* r: skips the browser's cached copy of older player pages */document.body.appendChild(f);win=f.contentWindow}
-addEventListener('message',e=>{const d=e.data;if(!on||!d||!d.abyssYt||!win||e.source!==win)return;
+addEventListener('message',e=>{const d=e.data;if(!on||!d||!d.abyssYt||!win||e.source!==win)return;ev(d)});
+function ev(d){
   if(d.ev==='ready'){ready=true;cmd('vol',vol());cmd('rate',B.playbackRate.get.call(audio)||1);if(st.t)cmd('seek',st.t);cmd(want?'play':'pause');if(want)adWatch()}
   else if(d.ev==='time'){if(ys!==1&&ys!==2)return;const v=d.data||{};st.t=+v.t||0;if(v.d>0&&v.d!==st.d){const first=!isFinite(st.d);st.d=+v.d;if(first){fire('loadedmetadata');fire('canplay')}fire('durationchange')}if(!st.paused)fire('timeupdate')}
   else if(d.ev==='state'){ys=d.data;if(d.data===1){adOff();if(!want){cmd('pause');return}if(st.paused){st.paused=false;fire('play')}fire('playing')}
     else if(d.data===2&&want&&!st.paused){cmd('play')}
     else if(d.data===3||d.data===-1){fire('waiting');if(want)adWatch()}
     else if(d.data===0){st.ended=true;st.paused=true;want=false;fire('timeupdate');fire('pause');fire('ended')}}
-  else if(d.ev==='error'){const why={2:'bad link',5:'player error',100:'removed or private',101:'owner blocks playing outside YouTube',150:'owner blocks playing outside YouTube'}[d.data]||'error '+d.data;
-    try{toast('YouTube can\'t play this one ('+why+'). Skipping.')}catch(x){}audio.crossOrigin=null;fire('error')}});
+  else if(d.ev==='error'){const why=typeof d.data==='string'?d.data:{2:'bad link',5:'player error',100:'removed or private',101:'owner blocks playing outside YouTube',150:'owner blocks playing outside YouTube'}[d.data]||'error '+d.data;
+    try{toast({ytm:'YouTube',sp:'Spotify',scm:'SoundCloud'}[kind]+' can\'t play this one ('+why+'). Skipping.')}catch(x){}audio.crossOrigin=null;fire('error')}}
 const def=(n,o)=>Object.defineProperty(audio,n,Object.assign({configurable:true},o));
 def('src',{get(){return on?cur:B.src.get.call(audio)},set(u){u=String(u||'');
-  if(/^ytm:/.test(u)){if(on&&u===cur)return;if(!on){oPause();if(audio instanceof HTMLMediaElement){audio.removeAttribute('src');audio.load()}}
-    on=true;cur=u;want=false;st={t:0,d:NaN,paused:true,ended:false};load(u.slice(4));show.hidden=false;fire('loadstart');return}
+  if(/^(ytm|sp|scm):/.test(u)){if(on&&u===cur)return;if(!on){oPause();if(audio instanceof HTMLMediaElement){audio.removeAttribute('src');audio.load()}}
+    on=true;cur=u;want=false;st={t:0,d:NaN,paused:true,ended:false};load(u);show.hidden=kind!=='ytm';fire('loadstart');return}
   if(on){on=false;cur='';kill()}B.src.set.call(audio,u)}});
 def('currentTime',{get(){return on?st.t:B.currentTime.get.call(audio)},set(v){if(!on)return B.currentTime.set.call(audio,v);st.t=Math.max(0,+v||0);st.ended=false;cmd('seek',st.t);fire('seeked');fire('timeupdate')}});
 def('paused',{get(){return on?st.paused:B.paused.get.call(audio)}});

@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 188,
+   "title": "Patch Note #50",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Spotify and SoundCloud songs show up in search next to YouTube Music, and play in the main player",
+    "Search goes in this order: Abyss, then Spotify, then SoundCloud, then YouTube Music. A song that's already shown higher up is hidden lower down",
+    "Freddy Vs Jason now shows up (it's only on YouTube as uploaded videos), and the four allowed XXXTENTAMID songs are recognised even with extra words in the title"
+   ]
+  },
+  {
    "version": 187,
    "title": "Patch Note #49",
    "date": "Dec 20, 2026",
