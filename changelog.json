@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 171,
+   "title": "Patch Note #34",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Linked accounts: YouTube Music and SoundCloud now show their real icons",
+    "Remasters: a glowing Remaster button sits under the song title, next to Versions, when a song has one"
+   ]
+  },
+  {
    "version": 170,
    "title": "Patch Note #33",
    "date": "Dec 19, 2026",
