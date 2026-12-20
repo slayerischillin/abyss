@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 181,
+   "title": "Patch Note #43",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube ads now show in a card with an AD label, so you can see them and press YouTube's Skip Ad button as soon as it appears",
+    "The card hides by itself when the song starts, and the seek bar waits at 0:00 during ads",
+    "Fixed Abyss giving up on a YouTube song during a long ad and jumping to a random song"
+   ]
+  },
+  {
    "version": 180,
    "title": "Patch Note #42",
    "date": "Dec 20, 2026",

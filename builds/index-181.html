@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="180">
+<meta name="abyss-version" content="181">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3561,7 +3561,7 @@ window.abyssSeAdmin=seAdmin;
   audio.addEventListener('loadstart',()=>{const t=cur();if(t&&t.id!==id){id=t.id;tries=0;told=false}since=Date.now();lastT=audio.currentTime});
   audio.addEventListener('playing',()=>pp.classList.remove('buf'));
   setInterval(()=>{const t=cur();
-    if(!t||audio.paused||!audio.src||audio.ended||(t.raw&&t.raw.local)){pp.classList.remove('buf');since=Date.now();lastT=audio.currentTime;return}
+    if(!t||audio.paused||!audio.src||audio.ended||(t.raw&&t.raw.local)||window.__ytAd){pp.classList.remove('buf');since=Date.now();lastT=audio.currentTime;return}
     if(audio.currentTime!==lastT){lastT=audio.currentTime;since=Date.now();pp.classList.remove('buf');return}
     const w=Date.now()-since;if(w>1200)pp.classList.add('buf');
     if(w>4000&&!told){told=true;toast('Still loading '+titleOf(t)+'...')}
@@ -5494,19 +5494,26 @@ const D=n=>{for(let o=Object.getPrototypeOf(audio);o;o=Object.getPrototypeOf(o))
 const B={};['src','currentTime','paused','duration','volume','readyState','ended','muted','playbackRate'].forEach(n=>B[n]=D(n));
 const oPlay=audio.play.bind(audio),oPause=audio.pause.bind(audio);
 const fire=n=>{try{audio._fire?audio._fire(n):audio.dispatchEvent(new Event(n))}catch(e){}};
-let on=false,cur='',f=null,win=null,want=false,ready=false,st={t:0,d:NaN,paused:true,ended:false};
+let on=false,cur='',f=null,win=null,want=false,ready=false,st={t:0,d:NaN,paused:true,ended:false},ys=-1,adT=0;
+/* YouTube reports no ad events: if playback was asked for but the video isn't playing after 2.5s, it's an ad.
+   Show YouTube's own player so its Skip Ad button can be pressed. */
+const ads=document.createElement('style');ads.textContent='iframe.ytAd{left:auto!important;right:24px!important;bottom:150px!important;width:400px!important;height:225px!important;opacity:1!important;pointer-events:auto!important;z-index:600!important;border-radius:14px!important;box-shadow:0 20px 60px -10px #000}#ytAdTag{position:fixed;right:24px;bottom:383px;z-index:601;display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#ffcc00;color:#111;font:800 12px system-ui;letter-spacing:.04em}#ytAdTag.on{display:flex}@media(max-width:600px){iframe.ytAd{right:12px!important;left:12px!important;width:auto!important;bottom:170px!important;height:200px!important}#ytAdTag{right:12px;bottom:378px}}';document.head.appendChild(ads);
+const tag=document.createElement('div');tag.id='ytAdTag';tag.textContent='AD · YouTube. Press Skip Ad when it shows up';document.body.appendChild(tag);
+const adOn=()=>{if(!f||!on)return;window.__ytAd=true;f.classList.add('ytAd');tag.classList.add('on')};
+const adOff=()=>{clearTimeout(adT);window.__ytAd=false;if(f)f.classList.remove('ytAd');tag.classList.remove('on')};
+const adWatch=()=>{clearTimeout(adT);adT=setTimeout(()=>{if(on&&want&&ys!==1)adOn()},2500)};
 const cmd=(c,v)=>{try{win&&ready&&win.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
 const vol=()=>B.muted.get.call(audio)?0:B.volume.get.call(audio);
-function kill(){if(f)f.remove();f=win=null;ready=false}
+function kill(){adOff();if(f)f.remove();f=win=null;ready=false;ys=-1}
 function load(id){kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';
   f.style.cssText='position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;border:0';
   f.src=WRAP+'?'+new URLSearchParams({v:id,a:1,r:3});/* r: skips the browser's cached copy of older player pages */document.body.appendChild(f);win=f.contentWindow}
 addEventListener('message',e=>{const d=e.data;if(!on||!d||!d.abyssYt||!win||e.source!==win)return;
-  if(d.ev==='ready'){ready=true;cmd('vol',vol());cmd('rate',B.playbackRate.get.call(audio)||1);if(st.t)cmd('seek',st.t);cmd(want?'play':'pause')}
-  else if(d.ev==='time'){const v=d.data||{};st.t=+v.t||0;if(v.d>0&&v.d!==st.d){const first=!isFinite(st.d);st.d=+v.d;if(first){fire('loadedmetadata');fire('canplay')}fire('durationchange')}if(!st.paused)fire('timeupdate')}
-  else if(d.ev==='state'){if(d.data===1){if(!want){cmd('pause');return}if(st.paused){st.paused=false;fire('play')}fire('playing')}
+  if(d.ev==='ready'){ready=true;cmd('vol',vol());cmd('rate',B.playbackRate.get.call(audio)||1);if(st.t)cmd('seek',st.t);cmd(want?'play':'pause');if(want)adWatch()}
+  else if(d.ev==='time'){if(ys!==1&&ys!==2)return;const v=d.data||{};st.t=+v.t||0;if(v.d>0&&v.d!==st.d){const first=!isFinite(st.d);st.d=+v.d;if(first){fire('loadedmetadata');fire('canplay')}fire('durationchange')}if(!st.paused)fire('timeupdate')}
+  else if(d.ev==='state'){ys=d.data;if(d.data===1){adOff();if(!want){cmd('pause');return}if(st.paused){st.paused=false;fire('play')}fire('playing')}
     else if(d.data===2&&want&&!st.paused){cmd('play')}
-    else if(d.data===3)fire('waiting');
+    else if(d.data===3||d.data===-1){fire('waiting');if(want)adWatch()}
     else if(d.data===0){st.ended=true;st.paused=true;want=false;fire('timeupdate');fire('pause');fire('ended')}}
   else if(d.ev==='error'){const why={2:'bad link',5:'player error',100:'removed or private',101:'owner blocks playing outside YouTube',150:'owner blocks playing outside YouTube'}[d.data]||'error '+d.data;
     try{toast('YouTube can\'t play this one ('+why+'). Skipping.')}catch(x){}audio.crossOrigin=null;fire('error')}});
@@ -5523,8 +5530,8 @@ def('readyState',{get(){return on?(isFinite(st.d)?4:0):B.readyState.get.call(aud
 def('volume',{get(){return B.volume.get.call(audio)},set(v){B.volume.set.call(audio,v);if(on)cmd('vol',vol())}});
 def('muted',{get(){return B.muted.get.call(audio)},set(v){B.muted.set.call(audio,v);if(on)cmd('vol',vol())}});
 def('playbackRate',{get(){return B.playbackRate.get.call(audio)},set(v){B.playbackRate.set.call(audio,v);if(on)cmd('rate',+v||1)}});
-audio.play=function(){if(!on)return oPlay();want=true;st.ended=false;if(st.paused){st.paused=false;fire('play')}cmd('play');return Promise.resolve()};
-audio.pause=function(){if(!on)return oPause();want=false;if(!st.paused){st.paused=true;fire('pause')}cmd('pause')};
+audio.play=function(){if(!on)return oPlay();want=true;st.ended=false;if(st.paused){st.paused=false;fire('play')}cmd('play');if(ys!==1)adWatch();return Promise.resolve()};
+audio.pause=function(){if(!on)return oPause();want=false;clearTimeout(adT);if(!st.paused){st.paused=true;fire('pause')}cmd('pause')};
 /* YouTube songs from Settings (liked songs, playlists, search) also go to the main player; SoundCloud keeps its own */
 const ext=window.abyssExt;if(ext){const p0=ext.play;ext.play=(items,i)=>{if(items&&items.length&&items.every(x=>x.src==='yt')){queue=items.map(window.abyssYtTrack);play(i||0)}else p0(items,i)}}
 })();
