@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="166">
+<meta name="abyss-version" content="167">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5235,12 +5235,12 @@ function snippets(B,live){B.innerHTML='<div class="dsIn"><input id="snQ" placeho
 
 /* ---------- versions of one song: every take, plus snippets and remasters ---------- */
 async function versions(B,live,t){if(!t){B.innerHTML='<div class="dsEmpty">Play a song (or right-click one and choose Versions) to see all its versions.</div>';return}
-  const c=titleCore(t);B.innerHTML='<div class="dsEmpty">Finding every version of '+H(titleOf(t))+'…</div>';
-  const [songs,snips,rems]=await Promise.all([api.songs((t.raw&&t.raw.name)||titleOf(t),'',1,'').then(d=>d.items).catch(()=>[]),isJuice(t)?filesFor('Snippets',t):[],unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!live())return;
+  const c=core(String((t.raw&&t.raw.name)||titleOf(t)).replace(/\s*[\(\[]\s*(?:v|ver\.?|version)\s*\d+\s*[\)\]]/ig,''));B.innerHTML='<div class="dsEmpty">Finding every version of '+H(titleOf(t))+'…</div>';
+  const [songs,snips,rems]=await Promise.all([api.songs(String((t.raw&&t.raw.name)||titleOf(t)).replace(/\s*[\(\[]\s*(?:v|ver\.?|version)\s*\d+\s*[\)\]]/ig,''),'',1,'',{all:true}).then(d=>d.items).catch(()=>[]),isJuice(t)?filesFor('Snippets',t):[],unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!live())return;
   const same=songs.filter(s=>[s.raw.name,...(s.raw.track_titles||[])].some(n=>core(n)===c));if(!same.some(s=>String(s.id)===String(t.id))&&!t.raw.fileTrack)same.unshift(t);
   const rows=[...same.map(s=>({t:s,tag:String(s.raw.category||'song').replace(/_/g,' '),cls:''})),...rems.filter(x=>AUD.test(x.name)).map(x=>({t:fileTrack(x,'remaster',t),tag:'REMASTER',cls:'rm'})),...snips.filter(x=>AUD.test(x.name)).map(x=>({t:fileTrack(x,'snippet',t),tag:'SNIPPET',cls:'sn'}))];
   if(!rows.length){B.innerHTML='<div class="dsEmpty">Only one version of '+H(titleOf(t))+' is on Abyss.</div>';return}
-  B.innerHTML='<div class="sec" style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin:6px 2px 10px">'+rows.length+' versions of '+H(titleOf(t))+'</div>'+rows.map((r,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(r.t.raw.fileTrack?r.t.raw.name:titleOf(r.t))+'</b><small>'+H([r.t.raw.era&&r.t.raw.era.name,r.t.raw.length,r.t.raw.fileTrack?r.t.path.split('/').slice(0,-1).join(' / '):''].filter(Boolean).join(' · '))+'</small></div><span class="dsTag '+r.cls+'">'+H(r.tag.toUpperCase())+'</span></div>').join('');
+  B.innerHTML='<div class="sec" style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin:6px 2px 10px">'+rows.length+' versions of '+H(titleOf(t))+'</div>'+rows.map((r,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(r.t.raw.fileTrack?r.t.raw.name:titleOf(r.t))+'</b><small>'+H([(window.abyssVerOf&&abyssVerOf(r.t)?'Version '+abyssVerOf(r.t):''),r.t.raw.era&&r.t.raw.era.name,r.t.raw.length,r.t.raw.fileTrack?r.t.path.split('/').slice(0,-1).join(' / '):''].filter(Boolean).join(' · '))+'</small></div><span class="dsTag '+r.cls+'">'+H(r.tag.toUpperCase())+'</span></div>').join('');
   B.querySelectorAll('.dsR').forEach(el=>el.onclick=()=>{leaveLive();queue=[rows[+el.dataset.i].t];play(0)})}
 window.abyssVersions=t=>{verT=t;openP('ver')};
 setTimeout(()=>{const st=document.getElementById('cStudio');if(!st||document.getElementById('cVer'))return;const b=document.createElement('button');b.id='cVer';b.title='Versions of this song';b.setAttribute('aria-label','Versions');b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg>';b.onclick=()=>{const t=cur();if(!t){toast('Play a song first');return}window.abyssVersions(t)};st.after(b)},1200);
@@ -5282,6 +5282,24 @@ window.abyssDiscover={open:openP,close:closeP,tuneIn,leaveLive,onAir:()=>pool&&o
   const had=!!(window.__acct&&window.__acct());try{store.set('acct',null);localStorage.removeItem('syncedFor');store.set('profile',null)}catch(e){}
   if(had)setTimeout(()=>location.reload(),300);
   else setTimeout(()=>{try{toast('Abyss moved to its own server. Make a new account to sync your likes and playlists')}catch(e){}},6000)})();
+
+/* ================= v167: one entry per song: no (v1)/(v2) in names, only the latest version in lists (feat. versions stay separate) ================= */
+(()=>{
+const VRE=/\s*[\(\[]\s*(?:v|ver\.?|version)\s*(\d+)\s*[\)\]]/i;
+const verOf=x=>{const m=String(x||'').match(VRE);return m?+m[1]:0};
+const strip=x=>String(x||'').replace(new RegExp(VRE.source,'gi'),'').replace(/\s{2,}/g,' ').trim();
+window.abyssVerOf=t=>verOf([t&&t.raw&&t.raw.name,t&&t.path].join(' '));
+const _title=titleOf;titleOf=function(t){return strip(_title.apply(this,arguments))};
+const hasFeat=x=>/\b(feat|ft)\.?\s|\(with\s/i.test(String(x||''));
+const keyOf=t=>{const n=String(t.raw&&t.raw.name||_title(t));return strip(n).toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft)\.?\s.*$/,'').replace(/[^a-z0-9']+/g,' ').trim()+'|'+(hasFeat(n)?1:0)};
+const rank=t=>verOf(String(t.raw&&t.raw.name||'')+' '+(t.path||''))||1;
+const _songs=api.songs;let best={};
+api.songs=async function(search,category,pg,era,opt){const r=await _songs.apply(this,arguments);if(opt&&opt.all)return r;
+  if(+pg===1)best={};const out=[];const local={};
+  r.items.forEach(t=>{const k=keyOf(t);if(!local[k]||rank(t)>rank(local[k]))local[k]=t});
+  r.items.forEach(t=>{const k=keyOf(t);if(local[k]!==t)return;if(best[k]&&rank(best[k])>=rank(t))return;best[k]=t;out.push(t)});
+  return Object.assign({},r,{items:out})};
+})();
 </script>
 </body>
 </html>

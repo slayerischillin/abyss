@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 167,
+   "title": "Patch Note #30",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "One song, one entry: lists and search now show only the latest version of each song",
+    "Song names no longer show (v1), (v2) and similar tags",
+    "Versions with a feature (feat. ...) still show as their own song",
+    "Every older version is still one tap away with the Versions button"
+   ]
+  },
+  {
    "version": 166,
    "title": "Patch Note #29",
    "date": "Dec 19, 2026",
