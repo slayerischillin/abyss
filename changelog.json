@@ -1,6 +1,21 @@
 {
  "versions": [
   {
+   "version": 158,
+   "title": "Patch Note #21",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Discover (press D): a new home for the era timeline, live radio, snippets and song versions",
+    "Era timeline: every Juice WRLD era in order with its dates, and one tap plays the whole era",
+    "Abyss Radio Live: one station where everyone hears the same song at the same moment, with a live listener count",
+    "Snippets: search the whole snippet archive",
+    "Versions: every take of a song in one place, including snippets and remasters (right-click a song, then Versions)",
+    "Music videos: when a song has one, it plays softly behind the player",
+    "Remasters: unreleased songs that have a remaster show a Remaster available button",
+    "Abyss moved to its own server: everyone signs out once and makes a new account"
+   ]
+  },
+  {
    "version": 157,
    "title": "Patch Note #20",
    "date": "Dec 19, 2026",

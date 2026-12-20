@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="157">
+<meta name="abyss-version" content="158">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4976,6 +4976,196 @@ function section(){const box=document.getElementById('offBox');if(!box||document
   box.after(d);d.querySelectorAll('.siriG button').forEach(b=>b.onclick=async()=>{const u=link(b.dataset.c,b.dataset.q);try{await navigator.clipboard.writeText(u);say('Link copied. Paste it into Shortcuts')}catch(e){prompt('Copy this link',u)}})}
 section();new MutationObserver(section).observe(document.body,{childList:true,subtree:true});
 })();
+/* ================= v158: Discover: era timeline with dates, Abyss Radio Live, Snippets, song versions, music videos, remasters ================= */
+(()=>{
+const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AUD=/\.(mp3|m4a|wav|flac|ogg|aac|opus)$/i,VID=/\.(mp4|webm|m4v|mov)$/i;
+const norm=x=>String(x||'').toLowerCase().replace(/\.[a-z0-9]{2,4}$/,'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft)\.?\s.*$/,' ').replace(/[^a-z0-9']+/g,' ').replace(/\s+/g,' ').trim();
+const core=x=>norm(x).replace(/\b(snippet|snip|remaster(ed)?|music video|official|video|visualizer|lyric|lyrics|audio|hq|cdq|lq|og|v ?\d+|\d{3,4}p|full|clip|edit|version|juice wrld|juicewrld)\b/g,' ').replace(/\s+/g,' ').trim();
+const dl=p=>cfg.base+'/files/download/?path='+encodeURIComponent(p);
+const fcache={};
+async function browse(path,search,size=300){const k=path+'|'+search;if(fcache[k])return fcache[k];
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch(cfg.base+'/files/browse/?'+new URLSearchParams(Object.assign({path,page_size:size},search?{search}:{})),{headers:api.headers?api.headers():{},signal:ctl.signal});clearTimeout(tm);
+    if(!r.ok)return[];const j=await r.json();return fcache[k]=(j.items||j.results||[])}catch(e){return[]}}
+const titleCore=t=>core((t.raw&&t.raw.name)||titleOf(t));
+const isJuice=t=>t&&t.raw&&!t.raw.uzi&&!t.raw.local&&!t.raw.unleaked&&!t.raw.fileTrack;
+const unreleased=t=>isJuice(t)&&(/unreleased|unsurfaced|session|leak/i.test(String(t.raw.category||''))||!/released/i.test(String(t.raw.category||'')));
+/* a file from the archive folders as a playable track */
+function fileTrack(it,kind,base){const name=it.name.replace(/\.[a-z0-9]{2,4}$/i,'');
+  return api.toTrack(Object.assign({},base&&base.raw?{era:base.raw.era,album:base.raw.album}:{},{id:kind+':'+it.path,name,path:it.path,category:kind,fileTrack:kind,track_titles:[]}))}
+async function filesFor(folder,t){const c=titleCore(t);if(!c)return[];
+  const items=await browse(folder,c.split(' ').slice(0,4).join(' '));
+  return items.filter(x=>(x.type==='file'||!x.type)&&core(x.name)===c)}
+
+/* ---------- CSS ---------- */
+const st=document.createElement('style');st.textContent=`
+#dsc{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;background:rgba(4,2,8,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#dsc.on{display:flex}
+#dsc .dw{position:relative;width:min(1100px,calc(100vw - 28px));height:min(800px,calc(100vh - 50px));display:flex;flex-direction:column;border-radius:28px;overflow:hidden;color:#fff;background:var(--lg-bg,rgba(22,16,32,.86));border:var(--lg-edge,1px solid rgba(255,255,255,.18));-webkit-backdrop-filter:var(--lg-blur,blur(22px));backdrop-filter:var(--lg-blur,blur(22px));box-shadow:var(--lg-shadow,0 30px 90px -30px #000),0 0 120px -50px var(--glow)}
+#dsc .dh{display:flex;align-items:center;gap:10px;padding:20px 22px 12px}
+#dsc .dh h2{margin:0 auto 0 4px;font:600 32px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#dsc .tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.25)}
+#dsc .tabs button{border:0;background:none;color:rgba(255,255,255,.65);padding:8px 16px;border-radius:999px;font-weight:600;font-size:13.5px;cursor:pointer}
+#dsc .tabs button.on{color:#fff;background:var(--lg-in,rgba(255,255,255,.14));box-shadow:var(--lg-in-shadow,none)}
+#dsc .x{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;font-size:16px}
+#dsc .db{flex:1;overflow:auto;padding:6px 22px 24px}
+@media (max-width:700px){#dsc .dh{flex-wrap:wrap}#dsc .tabs{order:3;width:100%;overflow-x:auto}}
+/* timeline */
+.tl{position:relative;padding:10px 0 20px 30px}.tl::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:2px;background:linear-gradient(var(--glow),rgba(255,255,255,.08))}
+.tlI{position:relative;display:grid;grid-template-columns:120px 1fr auto;gap:16px;align-items:center;padding:14px 16px;margin:10px 0;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:background .2s,transform .2s}
+.tlI:hover{background:rgba(255,255,255,.09);transform:translateX(3px)}
+.tlI::before{content:"";position:absolute;left:-25px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 4px rgba(0,0,0,.4),0 0 14px var(--glow)}
+.tlI img{width:120px;height:120px;border-radius:14px;object-fit:cover}
+.tlI .dt{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:8px}
+.tlI h3{margin:0 0 4px;font:600 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}.tlI p{margin:0;font-size:13px;opacity:.65;line-height:1.45}
+.tlI .go{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#111;font-size:16px;cursor:pointer}
+@media (max-width:600px){.tlI{grid-template-columns:72px 1fr}.tlI img{width:72px;height:72px}.tlI .go{display:none}}
+/* radio */
+.rl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:100%}
+@media (max-width:760px){.rl{grid-template-columns:1fr}}
+.rl .cv{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px -30px #000}.rl .cv img{width:100%;height:100%;object-fit:cover}
+.rl .live{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#ff2e63;font-weight:800;font-size:12px;letter-spacing:.12em}
+.rl .live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:dscP 1.4s infinite}@keyframes dscP{50%{opacity:.3}}
+.rl h3{margin:14px 0 6px;font:600 46px/.95 "Barlow Condensed",sans-serif;text-transform:uppercase}.rl .sub{opacity:.7}
+.rl .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin:20px 0 8px;overflow:hidden}.rl .bar b{display:block;height:100%;background:var(--glow)}
+.rl .btn2{margin-top:18px;padding:14px 26px;border-radius:999px;border:0;font-weight:800;font-size:15px;cursor:pointer;color:#111;background:#fff;box-shadow:0 10px 30px -10px var(--glow)}
+.rl .nx{margin-top:22px;font-size:13px;opacity:.7}.rl .nx b{display:block;opacity:1;font-size:15px;margin-top:4px}
+/* lists */
+.dsIn{display:flex;gap:8px;padding:5px 5px 5px 18px;border-radius:999px;background:rgba(0,0,0,.28);margin:4px 0 14px}.dsIn input{flex:1;border:0;background:none;color:#fff;font-size:15px;outline:none;padding:9px 0}
+.dsR{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer}.dsR:hover{background:rgba(255,255,255,.07)}
+.dsR .pi{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.dsR .nfo{flex:1;min-width:0}.dsR b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsR small{opacity:.6;font-size:12px}
+.dsTag{flex:none;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.06em;background:rgba(255,255,255,.12)}.dsTag.rm{background:linear-gradient(135deg,#7b2ff7,#f107a3)}.dsTag.sn{background:#ff9a00;color:#111}
+.dsEmpty{padding:40px 10px;text-align:center;opacity:.6}
+/* music video behind the player */
+#mvBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#mvBg.on{opacity:1}#mvBg video{width:100%;height:100%;object-fit:cover;filter:saturate(1.15) brightness(.46) blur(1px);transform:scale(1.03)}
+#mvBg::after{content:"";position:absolute;inset:0;background:radial-gradient(75% 65% at 50% 42%,rgba(5,3,10,.15) 20%,rgba(5,3,10,.85)),linear-gradient(rgba(5,3,10,.35),transparent 30%,transparent 55%,rgba(5,3,10,.92))}
+body.mvOn #fx{opacity:0;transition:opacity 1.2s}
+#mvChip{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
+body.mvOn #mvChip{display:inline-flex}
+#rmChip{position:fixed;top:16px;right:76px;z-index:50;display:none;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#7b2ff7,#f107a3);box-shadow:0 8px 24px -10px #f107a3}#rmChip.on{display:block}
+#liveP{position:fixed;left:50%;bottom:calc(100% - 64px);display:none}
+`;document.head.appendChild(st);
+
+/* ---------- panel ---------- */
+const P=document.createElement('div');P.id='dsc';P.innerHTML='<div class="dw"><div class="dh"><h2>Discover</h2><div class="tabs"><button data-t="tl">Era timeline</button><button data-t="radio">Live radio</button><button data-t="snip">Snippets</button><button data-t="ver">Versions</button></div><button class="x" aria-label="Close">✕</button></div><div class="db"></div></div>';
+document.body.appendChild(P);let tab='tl',verT=null;
+P.querySelector('.x').onclick=()=>closeP();P.addEventListener('click',e=>{if(e.target===P)closeP()});
+P.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+function openP(t){if(t)tab=t;P.classList.add('on');try{P.querySelector('.dw').animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:350,easing:'cubic-bezier(.2,1,.3,1)'})}catch(e){}render()}
+function closeP(){P.classList.remove('on');clearInterval(rTick)}
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+  if((e.key==='d'||e.key==='D')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();P.classList.contains('on')?closeP():openP()}
+  else if(e.key==='Escape'&&P.classList.contains('on')){e.stopImmediatePropagation();closeP()}},true);
+let seq=0;
+async function render(){const my=++seq,B=P.querySelector('.db');P.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(rTick);
+  B.innerHTML='<div class="dsEmpty">Loading…</div>';const live=()=>my===seq&&P.classList.contains('on');
+  if(tab==='tl')return timeline(B,live);if(tab==='radio')return radioView(B,live);if(tab==='snip')return snippets(B,live);if(tab==='ver')return versions(B,live,verT||cur())}
+
+/* ---------- era timeline ---------- */
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function eraStart(e){const s=String(e.time_frame||'');const m=s.match(/([A-Za-z]{3})[a-z]*\.?\s*(\d{1,2},?\s*)?(\d{4})/);if(m&&MON[m[1].toLowerCase()]!=null)return new Date(+m[3],MON[m[1].toLowerCase()],1).getTime();
+  const y=s.match(/(\d{4})/);return y?new Date(+y[1],0,1).getTime():Infinity}
+let erasC=null;
+async function timeline(B,live){let eras;try{eras=erasC||(erasC=await api.eras())}catch(e){if(live())B.innerHTML='<div class="dsEmpty">Couldn\'t load the eras. The song server may be down.</div>';return}if(!live())return;
+  eras=eras.slice().sort((a,b)=>eraStart(a)-eraStart(b));
+  const cov=e=>eraCover({raw:{era:e,album:''}});
+  B.innerHTML='<div class="tl">'+eras.map((e,i)=>'<div class="tlI" data-i="'+i+'"><img alt="" referrerpolicy="no-referrer" src="'+H(cov(e))+'"><div><span class="dt">'+H(e.time_frame||'Date unknown')+'</span><h3>'+H(e.name)+'</h3><p>'+H(e.description&&e.description!==e.name?e.description:'')+(e.play_count?(e.description&&e.description!==e.name?' · ':'')+Number(e.play_count).toLocaleString()+' plays':'')+'</p></div><button class="go" aria-label="Play this era">▶</button></div>').join('')+'</div>';
+  B.querySelectorAll('.tlI').forEach(r=>r.onclick=async()=>{const e=eras[+r.dataset.i];toast('Loading '+e.name+'…');
+    try{let all=[];for(let pg=1;pg<=4;pg++){const d=await api.songs('','',pg,e.id||e.name);all=all.concat(d.items);if(!d.more)break}
+      if(!all.length){toast('No playable songs in '+e.name);return}queue=all;play(0);closeP();toast('Playing '+e.name+' · '+all.length+' songs')}catch(x){toast('Couldn\'t load '+e.name)}})}
+
+/* ---------- Abyss Radio Live: everyone hears the same song at the same moment ---------- */
+const DAY=864e5;let pool=null,rTick=0,liveOn=false,liveSock=null,listeners=1;
+const secs=x=>{const a=String(x||'').split(':').map(Number);return a.length>1&&a.every(n=>!isNaN(n))?a.reduce((s,n)=>s*60+n,0):0};
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+async function getPool(){if(pool)return pool;let all=[];for(let pg=1;pg<=6;pg++){try{const d=await api.songs('','released',pg,'');all=all.concat(d.items.filter(t=>secs(t.raw.length)>60));if(!d.more)break}catch(e){break}}
+  all.sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));return pool=all}
+/* today's order, the same on every device, then find what's on air right now */
+function onAir(p,at=Date.now()){if(!p.length)return null;const day=Math.floor(at/DAY),r=rng(day*7919),list=p.slice();
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  const total=list.reduce((s,t)=>s+secs(t.raw.length),0);let off=((at-day*DAY)/1000)%total;
+  for(let i=0;i<list.length;i++){const d=secs(list[i].raw.length);if(off<d)return{t:list[i],off,len:d,next:list[(i+1)%list.length]};off-=d}return{t:list[0],off:0,len:secs(list[0].raw.length),next:list[1]}}
+async function tuneIn(){const p=await getPool(),a=onAir(p);if(!a){toast('Radio is warming up. Try again in a moment');return}
+  liveOn=true;queue=[a.t];play(0);const seek=()=>{try{audio.currentTime=Math.min(a.off+1,a.len-2)}catch(e){}};if(audio.readyState>=1)seek();else audio.addEventListener('loadedmetadata',seek,{once:true});
+  joinCount();paintLive();toast('You\'re live: '+titleOf(a.t))}
+function leaveLive(){if(!liveOn)return;liveOn=false;paintLive();try{liveSock&&liveSock.close()}catch(e){}liveSock=null}
+function joinCount(){if(liveSock||typeof SUPA==='undefined')return;try{const ws=new WebSocket(SUPA.url.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SUPA.key)+'&vsn=1.0.0'),topic='realtime:abyss-radio-live',key='l'+Math.random().toString(36).slice(2);liveSock=ws;
+  let members={};const upd=()=>{listeners=Math.max(1,Object.keys(members).length);paintLive();if(P.classList.contains('on')&&tab==='radio'){const c=P.querySelector('.lc');if(c)c.textContent=listeners+' listening'}};
+  ws.onopen=()=>{ws.send(JSON.stringify({topic,event:'phx_join',ref:'1',join_ref:'1',payload:{config:{presence:{key}}}}));ws.send(JSON.stringify({topic,event:'presence',ref:'2',payload:{type:'presence',event:'track',payload:{at:Date.now()}}}));
+    ws.hb=setInterval(()=>{try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:'h'}))}catch(e){}},25000)};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.event==='presence_state'){members=Object.assign({},m.payload);upd()}else if(m.event==='presence_diff'){Object.assign(members,m.payload.joins||{});Object.keys(m.payload.leaves||{}).forEach(k=>delete members[k]);upd()}};
+  ws.onclose=()=>{clearInterval(ws.hb);if(liveSock===ws)liveSock=null}}catch(e){}}
+/* when a live song ends, jump to whatever is on air; any manual skip leaves live radio */
+const _step=step;step=function(d){if(liveOn&&d===1&&audio.ended){tuneIn();return}if(liveOn)leaveLive();return _step.apply(this,arguments)};
+audio.addEventListener('ended',()=>{if(liveOn){setTimeout(()=>{if(liveOn&&audio.ended)tuneIn()},300)}});
+const pill=document.createElement('button');pill.id='livePill';pill.style.cssText='position:fixed;top:16px;left:16px;z-index:55;display:none;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:0;color:#fff;font-weight:800;font-size:12px;letter-spacing:.1em;background:#ff2e63;box-shadow:0 8px 24px -8px #ff2e63;cursor:pointer';
+document.body.appendChild(pill);pill.onclick=()=>openP('radio');
+function paintLive(){pill.style.display=liveOn?'inline-flex':'none';pill.innerHTML='<span style="width:8px;height:8px;border-radius:50%;background:#fff;animation:dscP 1.4s infinite"></span>LIVE · '+listeners}
+async function radioView(B,live){const p=await getPool();if(!live())return;if(!p.length){B.innerHTML='<div class="dsEmpty">The song server isn\'t answering right now.</div>';return}
+  const draw=()=>{const a=onAir(p);if(!a)return;const pct=Math.min(100,a.off/a.len*100);
+    B.innerHTML='<div class="rl"><div class="cv"><img alt="" referrerpolicy="no-referrer" src="'+H(coverOf(a.t)||eraCover(a.t))+'"></div><div><span class="live"><i></i>ON AIR</span><h3>'+H(titleOf(a.t))+'</h3><div class="sub">'+H(subOf(a.t))+'</div><div class="bar"><b style="width:'+pct+'%"></b></div><div class="sub lc">'+(liveOn?listeners+' listening':'Everyone on Abyss Radio hears this song right now')+'</div>'+
+      '<button class="btn2">'+(liveOn?'Leave live radio':'Tune in live')+'</button><div class="nx">Up next<b>'+H(titleOf(a.next))+'</b></div></div></div>';
+    B.querySelector('img').onerror=function(){this.onerror=null;this.src=eraCover(a.t)};
+    B.querySelector('.btn2').onclick=()=>{if(liveOn){leaveLive();audio.pause()}else tuneIn();setTimeout(draw,300)}};
+  draw();rTick=setInterval(()=>{if(live())draw();else clearInterval(rTick)},5000)}
+
+/* ---------- Snippets search ---------- */
+function snippets(B,live){B.innerHTML='<div class="dsIn"><input id="snQ" placeholder="Search snippets, like Lucid Dreams" autocomplete="off"></div><div id="snL"><div class="dsEmpty">Type a song name to find its snippets.</div></div>';
+  const inp=B.querySelector('#snQ');inp.onkeydown=e=>e.stopPropagation();let tm=0;
+  inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim(),L=B.querySelector('#snL');if(q.length<2){L.innerHTML='<div class="dsEmpty">Type a song name to find its snippets.</div>';return}
+    L.innerHTML='<div class="dsEmpty">Searching…</div>';const items=(await browse('Snippets',q)).filter(x=>AUD.test(x.name)||VID.test(x.name));if(!live()||inp.value.trim()!==q)return;
+    if(!items.length){L.innerHTML='<div class="dsEmpty">No snippets found for "'+H(q)+'"</div>';return}
+    const tracks=items.filter(x=>AUD.test(x.name)).slice(0,200).map(x=>fileTrack(x,'snippet'));
+    L.innerHTML=tracks.map((t,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(t.raw.name)+'</b><small>'+H(t.path.split('/').slice(1,-1).join(' / ')||'Snippets')+'</small></div><span class="dsTag sn">SNIPPET</span></div>').join('');
+    L.querySelectorAll('.dsR').forEach(r=>r.onclick=()=>{leaveLive();queue=tracks.slice(+r.dataset.i);play(0)})},300)};
+  setTimeout(()=>inp.focus(),50)}
+
+/* ---------- versions of one song: every take, plus snippets and remasters ---------- */
+async function versions(B,live,t){if(!t){B.innerHTML='<div class="dsEmpty">Play a song (or right-click one and choose Versions) to see all its versions.</div>';return}
+  const c=titleCore(t);B.innerHTML='<div class="dsEmpty">Finding every version of '+H(titleOf(t))+'…</div>';
+  const [songs,snips,rems]=await Promise.all([api.songs((t.raw&&t.raw.name)||titleOf(t),'',1,'').then(d=>d.items).catch(()=>[]),isJuice(t)?filesFor('Snippets',t):[],unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!live())return;
+  const same=songs.filter(s=>[s.raw.name,...(s.raw.track_titles||[])].some(n=>core(n)===c));if(!same.some(s=>String(s.id)===String(t.id))&&!t.raw.fileTrack)same.unshift(t);
+  const rows=[...same.map(s=>({t:s,tag:String(s.raw.category||'song').replace(/_/g,' '),cls:''})),...rems.filter(x=>AUD.test(x.name)).map(x=>({t:fileTrack(x,'remaster',t),tag:'REMASTER',cls:'rm'})),...snips.filter(x=>AUD.test(x.name)).map(x=>({t:fileTrack(x,'snippet',t),tag:'SNIPPET',cls:'sn'}))];
+  if(!rows.length){B.innerHTML='<div class="dsEmpty">Only one version of '+H(titleOf(t))+' is on Abyss.</div>';return}
+  B.innerHTML='<div class="sec" style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin:6px 2px 10px">'+rows.length+' versions of '+H(titleOf(t))+'</div>'+rows.map((r,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(r.t.raw.fileTrack?r.t.raw.name:titleOf(r.t))+'</b><small>'+H([r.t.raw.era&&r.t.raw.era.name,r.t.raw.length,r.t.raw.fileTrack?r.t.path.split('/').slice(0,-1).join(' / '):''].filter(Boolean).join(' · '))+'</small></div><span class="dsTag '+r.cls+'">'+H(r.tag.toUpperCase())+'</span></div>').join('');
+  B.querySelectorAll('.dsR').forEach(el=>el.onclick=()=>{leaveLive();queue=[rows[+el.dataset.i].t];play(0)})}
+window.abyssVersions=t=>{verT=t;openP('ver')};
+
+/* right-click menu: Versions */
+const _oc=openCtx;openCtx=function(e,t,o){const r=_oc.apply(this,arguments);try{if(t&&!t.raw.local&&!t.raw.uzi&&!ctx.querySelector('[data-dv]')){const b=document.createElement('button');b.dataset.dv='1';b.innerHTML='<svg class="ic"><use href="#i-queue"/></svg>Versions';
+  b.onclick=ev=>{ev.stopPropagation();closeCtx();window.abyssVersions(t)};const hr=ctx.querySelector('hr');hr?hr.after(b):ctx.appendChild(b)}}catch(x){}return r};
+
+/* ---------- dock button ---------- */
+setTimeout(()=>{const fr=document.getElementById('bFriends');if(!fr||document.getElementById('bDisc'))return;const b=fr.cloneNode(false);b.id='bDisc';b.title='Discover: era timeline, live radio, snippets, versions (D)';b.setAttribute('aria-label','Discover');
+  b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';b.onclick=()=>openP();fr.after(b)},1500);
+
+/* ---------- music video behind the player + remaster chip ---------- */
+const mv=document.createElement('div');mv.id='mvBg';mv.innerHTML='<video muted loop playsinline preload="metadata"></video>';const fx=document.getElementById('fx');(fx&&fx.parentNode?fx.after(mv):document.body.prepend(mv));
+const vid=mv.querySelector('video'),chip=document.createElement('button');chip.id='mvChip';chip.innerHTML='🎬 Music video · tap to hide';document.body.appendChild(chip);
+const rm=document.createElement('button');rm.id='rmChip';document.body.appendChild(rm);
+let mvFor='',mvOff=store.get('mvOff',false);
+chip.onclick=()=>{mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos hidden':'Music videos on');sync(true)};
+function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.pause()}catch(e){}}
+async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');
+  if(!isJuice(t))return;
+  const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
+  const v=vids.filter(x=>VID.test(x.name)).sort((a,b)=>(/music video|official/i.test(b.name)-/music video|official/i.test(a.name))||((b.size||0)-(a.size||0)))[0];
+  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k)return;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
+  const r=rems.find(x=>AUD.test(x.name));if(r){rm.textContent='✨ Remaster available';rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
+audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on'))vid.play().catch(()=>{})});
+audio.addEventListener('pause',()=>{try{vid.pause()}catch(e){}});
+audio.addEventListener('seeked',()=>{if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
+audio.addEventListener('loadstart',()=>setTimeout(()=>sync(),50));
+window.abyssDiscover={open:openP,close:closeP,tuneIn,leaveLive,onAir:()=>pool&&onAir(pool)};
+})();
+
+/* ================= v158: moving to Abyss Server: everyone signs out once and makes a new account ================= */
+(()=>{const ID='server-move-2026-12-19';if(store.get('acctMove',null)===ID)return;store.set('acctMove',ID);
+  const had=!!(window.__acct&&window.__acct());try{store.set('acct',null);localStorage.removeItem('syncedFor');store.set('profile',null)}catch(e){}
+  if(had)setTimeout(()=>location.reload(),300);
+  else setTimeout(()=>{try{toast('Abyss moved to its own server. Make a new account to sync your likes and playlists')}catch(e){}},6000)})();
 </script>
 </body>
 </html>
