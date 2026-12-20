@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 163,
+   "title": "Patch Note #26",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Music videos play smoothly now and are much brighter",
+    "The galaxy background pauses while a music video plays, so Abyss runs lighter"
+   ]
+  },
+  {
    "version": 162,
    "title": "Patch Note #25",
    "date": "Dec 19, 2026",
