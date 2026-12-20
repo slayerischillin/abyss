@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="189">
+<meta name="abyss-version" content="190">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5469,8 +5469,16 @@ async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=nul
       body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
     if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
   items.ytm=true;return items}
-const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_OK=/juice\s*wrld|kodak\s*black/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
-const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(!X_RE.test(t+' '+c)||X_OK.test(t+' '+c))return false;return!xPick(t)};const xPick=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const n of X_SONGS)if(k.includes(n))return true;return false};
+const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
+/* banned artists, unless the song is with one of the GOOD artists. Add names to either list to change it. */
+const BANNED=[/jelly\s*roll/i,/tyler,?\s*the\s*creator/i,/malcolm\s*todd/i,/lil\s*peep/i,/kats\s*eye/i,/\bbts\b/i,/\bche\b/i];
+const GOOD=/juice\s*wrld|lil\s*uzi|kodak\s*black/i;
+const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(GOOD.test(t+' '+c))return false;
+  /* who's on the song: the artist field, (feat./with ...) in the title, and "Artist - Song" style video titles */
+  const who=c+' '+(t.match(/[(\[]\s*(feat|ft|with|prod)[^)\]]*/gi)||[]).join(' ')+' '+(t.includes(' - ')?t.split(' - ')[0]:'');
+  if(BANNED.some(r=>r.test(who)))return true;
+  return X_RE.test(t+' '+c)&&!xPick(t)};
+const xPick=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const n of X_SONGS)if(k.includes(n))return true;return false};
 const xMid=v=>typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v;
 window.abyssXBanned=xBanned;window.abyssXPick=t=>X_RE.test(t)&&xPick(t);window.abyssXMid=xMid;
 async function ytFind(q,kind){const r=await ytFind0(q,kind);if(!r)return r;const o=r.filter(x=>!xBanned(x)).map(x=>Object.assign({},x,{title:xMid(x.title),channel:xMid(x.channel)}));o.ytm=r.ytm;return o}
