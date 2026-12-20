@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="161">
+<meta name="abyss-version" content="162">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -2451,11 +2451,25 @@ const clip=(x,n)=>{x=String(x||'');return x.length>n?x.slice(0,n-1)+'…':x.padE
 function presence(now){if(!AD&&(!window.abyssWin||!abyssWin.rpc))return;clearTimeout(rpcT);rpcT=setTimeout(sendPresence,now?0:400)}
 const AD=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AbyssDiscord;
 if(AD)document.body.classList.add('android');
+
+/* Discord can only show covers that are short web links: covers kept inside the app (Uzi, Unleaked, picked ones) get a short public link on the Abyss Server */
+const rpcCache=store.get('rpcImg',{}),rpcBusy={};
+function rpcImg(t,c){const k=String(t.id);if(/^https:\/\//.test(c)&&c.length<=256)return c;if(rpcCache[k]&&rpcCache[k].src===c.slice(0,200))return rpcCache[k].url;
+  if(c&&!rpcBusy[k])hostCover(t,c);return ICONS+'abyss.png'}
+async function hostCover(t,c){const k=String(t.id);rpcBusy[k]=1;try{const a=window.__acct&&window.__acct(),tok=window.__token&&await window.__token();if(!a||!a.user||!tok||!SUPA.url)return;
+    const img=await new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.referrerPolicy='no-referrer';i.onload=()=>ok(i);i.onerror=no;i.src=c});
+    const cv=document.createElement('canvas');cv.width=cv.height=320;const g=cv.getContext('2d'),m=Math.min(img.naturalWidth,img.naturalHeight)||1;g.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,320,320);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));if(!blob)return;
+    let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))|0;const name=a.user.id+'/rpc/'+(h>>>0).toString(36)+'.jpg';
+    const r=await sfetch(SUPA.url+'/storage/v1/object/covers/'+name,{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+tok,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+    if(!r.ok)return;const url=SUPA.url+'/storage/v1/object/public/covers/'+name;if(url.length>256)return;
+    rpcCache[k]={src:c.slice(0,200),url};const ks=Object.keys(rpcCache);if(ks.length>400)delete rpcCache[ks[0]];store.set('rpcImg',rpcCache);
+    if(cur()&&String(cur().id)===k){rpcLast='';presence(true)}}catch(e){}finally{delete rpcBusy[k]}}
 function sendPresence(){if(AD&&!window.abyssWin)return sendPresenceAndroid();const R=abyssWin.rpc;
   if(!DISCORD_ID||cfg.discord===false){R({clientId:DISCORD_ID||undefined,off:true});rpcLast='';return}
   const t=cur();if(!t||!audio.src||audio.paused){if(rpcLast!=='none'){R({clientId:DISCORD_ID,activity:null});rpcLast='none'}return}
-  const era=isSC(t)?'SoundCloud era':subOf(t),art=artistOf(t),c=t.raw.unleaked?'':shownCover(t);
-  const big=/^https:\/\//.test(c)&&c.length<=256?c:ICONS+'abyss.png';
+  const era=isSC(t)?'SoundCloud era':subOf(t),art=artistOf(t),c=shownCover(t);
+  const big=rpcImg(t,c);
   let state=art+(era&&era!==art?' · '+era:'');
   if(cfg.discordLyric&&!audio.paused){if(dLyr.id!==t.id){dLyr={id:t.id,lines:[]};fetchLyrics(t).then(v=>{if(dLyr.id===t.id){dLyr.lines=v.synced||[];presence()}})}
     else if(dLyr.lines.length){const ct=audio.currentTime+(lyrOffs[t.id]||0);let ln=null;for(const l of dLyr.lines){if(l.t<=ct)ln=l;else break}if(ln&&ln.txt&&ln.txt!=='♪')state='♪ '+ln.txt}}
@@ -2473,8 +2487,8 @@ setTimeout(()=>presence(true),3000);
 function sendPresenceAndroid(){
   if(!DISCORD_ID||cfg.discord===false){AD.clear().catch(()=>{});rpcLast='';return}
   const t=cur();if(!t||!audio.src||audio.paused){if(rpcLast!=='none'){AD.clear().catch(()=>{});rpcLast='none'}return}
-  const era=isSC(t)?'SoundCloud era':subOf(t),art=artistOf(t),c=t.raw.unleaked?'':shownCover(t);
-  const big=/^https:\/\//.test(c)&&c.length<=256?c:ICONS+'abyss.png';
+  const era=isSC(t)?'SoundCloud era':subOf(t),art=artistOf(t),c=shownCover(t);
+  const big=rpcImg(t,c);
   let state=art+(era&&era!==art?' · '+era:'');if(audio.paused)state='Paused · '+state;
   const o={appId:DISCORD_ID,details:clip(titleOf(t),128),state:clip(state,128),largeImage:big,largeText:clip(era||'Abyss',128),
     smallImage:ICONS+(audio.paused?'paused.png':'playing.png'),smallText:audio.paused?'Paused':'Playing on Abyss',buttonLabel:'Listen on Abyss',buttonUrl:'https://github.com/slayerischillin/abyss',start:0,end:0};

@@ -1,6 +1,14 @@
 {
  "versions": [
   {
+   "version": 162,
+   "title": "Patch Note #25",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Discord status: the song's cover now shows for every song, including Lil Uzi Vert, Unleaked and covers you picked yourself"
+   ]
+  },
+  {
    "version": 161,
    "title": "Patch Note #24",
    "date": "Dec 19, 2026",
