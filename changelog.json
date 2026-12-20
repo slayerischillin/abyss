@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 165,
+   "title": "Patch Note #28",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Fixed: the Discover button (compass) no longer looks like a second Friends & Jams button",
+    "Snippets search now finds snippets that are stored in folders",
+    "Versions has its own button under the song title, next to Studio sessions",
+    "Escape now closes Discover even while you're typing in the search box"
+   ]
+  },
+  {
    "version": 164,
    "title": "Patch Note #27",
    "date": "Dec 19, 2026",

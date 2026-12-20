@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="164">
+<meta name="abyss-version" content="165">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5157,17 +5157,17 @@ body.mvOn #mvChip{display:inline-flex}
 `;document.head.appendChild(st);
 
 /* ---------- panel ---------- */
-const P=document.createElement('div');P.id='dsc';P.innerHTML='<div class="dw"><div class="dh"><h2>Discover</h2><div class="tabs"><button data-t="tl">Era timeline</button><button data-t="radio">Live radio</button><button data-t="snip">Snippets</button><button data-t="ver">Versions</button></div><button class="x" aria-label="Close">✕</button></div><div class="db"></div></div>';
+const P=document.createElement('div');P.id='dsc';P.innerHTML='<div class="dw"><div class="dh"><h2>Discover</h2><div class="tabs"><button data-t="tl">Era timeline</button><button data-t="radio">Live radio</button><button data-t="snip">Snippets</button></div><h2 class="verH" hidden></h2><button class="x" aria-label="Close">✕</button></div><div class="db"></div></div>';
 document.body.appendChild(P);let tab='tl',verT=null;
 P.querySelector('.x').onclick=()=>closeP();P.addEventListener('click',e=>{if(e.target===P)closeP()});
 P.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
-function openP(t){if(t)tab=t;P.classList.add('on');try{P.querySelector('.dw').animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:350,easing:'cubic-bezier(.2,1,.3,1)'})}catch(e){}render()}
+function openP(t){if(t)tab=t;else if(tab==='ver')tab='tl';P.classList.add('on');try{P.querySelector('.dw').animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:350,easing:'cubic-bezier(.2,1,.3,1)'})}catch(e){}render()}
 function closeP(){P.classList.remove('on');clearInterval(rTick)}
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&P.classList.contains('on')){e.stopImmediatePropagation();closeP();return}if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
   if((e.key==='d'||e.key==='D')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();P.classList.contains('on')?closeP():openP()}
   else if(e.key==='Escape'&&P.classList.contains('on')){e.stopImmediatePropagation();closeP()}},true);
 let seq=0;
-async function render(){const my=++seq,B=P.querySelector('.db');P.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(rTick);
+async function render(){const my=++seq,B=P.querySelector('.db');{const vh=P.querySelector('.verH'),tb=P.querySelector('.tabs'),h2=P.querySelector('.dh h2');tb.hidden=tab==='ver';h2.textContent=tab==='ver'?'Versions':'Discover'}P.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));clearInterval(rTick);
   B.innerHTML='<div class="dsEmpty">Loading…</div>';const live=()=>my===seq&&P.classList.contains('on');
   if(tab==='tl')return timeline(B,live);if(tab==='radio')return radioView(B,live);if(tab==='snip')return snippets(B,live);if(tab==='ver')return versions(B,live,verT||cur())}
 
@@ -5223,7 +5223,10 @@ async function radioView(B,live){const p=await getPool();if(!live())return;if(!p
 function snippets(B,live){B.innerHTML='<div class="dsIn"><input id="snQ" placeholder="Search snippets, like Lucid Dreams" autocomplete="off"></div><div id="snL"><div class="dsEmpty">Type a song name to find its snippets.</div></div>';
   const inp=B.querySelector('#snQ');inp.onkeydown=e=>e.stopPropagation();let tm=0;
   inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim(),L=B.querySelector('#snL');if(q.length<2){L.innerHTML='<div class="dsEmpty">Type a song name to find its snippets.</div>';return}
-    L.innerHTML='<div class="dsEmpty">Searching…</div>';const items=(await browse('Snippets',q)).filter(x=>AUD.test(x.name)||VID.test(x.name));if(!live()||inp.value.trim()!==q)return;
+    L.innerHTML='<div class="dsEmpty">Searching…</div>';const found=await browse('Snippets',q);let items=found.filter(x=>x.type!=='directory'&&x.type!=='folder'&&(AUD.test(x.name)||VID.test(x.name)));
+    const dirs=found.filter(x=>x.type==='directory'||x.type==='folder'||(!AUD.test(x.name)&&!VID.test(x.name)&&!/\.[a-z0-9]{2,4}$/i.test(x.name))).slice(0,8);
+    for(const d of dirs){const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)))}
+    if(!found.length&&!items.length){const top=await browse('Snippets','');const lq=q.toLowerCase();const m=top.filter(x=>x.name.toLowerCase().includes(lq)).slice(0,8);for(const d of m){if(AUD.test(d.name))items.push(d);else{const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)))}}}if(!live()||inp.value.trim()!==q)return;
     if(!items.length){L.innerHTML='<div class="dsEmpty">No snippets found for "'+H(q)+'"</div>';return}
     const tracks=items.filter(x=>AUD.test(x.name)).slice(0,200).map(x=>fileTrack(x,'snippet'));
     L.innerHTML=tracks.map((t,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(t.raw.name)+'</b><small>'+H(t.path.split('/').slice(1,-1).join(' / ')||'Snippets')+'</small></div><span class="dsTag sn">SNIPPET</span></div>').join('');
@@ -5240,13 +5243,14 @@ async function versions(B,live,t){if(!t){B.innerHTML='<div class="dsEmpty">Play 
   B.innerHTML='<div class="sec" style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin:6px 2px 10px">'+rows.length+' versions of '+H(titleOf(t))+'</div>'+rows.map((r,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(r.t.raw.fileTrack?r.t.raw.name:titleOf(r.t))+'</b><small>'+H([r.t.raw.era&&r.t.raw.era.name,r.t.raw.length,r.t.raw.fileTrack?r.t.path.split('/').slice(0,-1).join(' / '):''].filter(Boolean).join(' · '))+'</small></div><span class="dsTag '+r.cls+'">'+H(r.tag.toUpperCase())+'</span></div>').join('');
   B.querySelectorAll('.dsR').forEach(el=>el.onclick=()=>{leaveLive();queue=[rows[+el.dataset.i].t];play(0)})}
 window.abyssVersions=t=>{verT=t;openP('ver')};
+setTimeout(()=>{const st=document.getElementById('cStudio');if(!st||document.getElementById('cVer'))return;const b=document.createElement('button');b.id='cVer';b.title='Versions of this song';b.setAttribute('aria-label','Versions');b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg>';b.onclick=()=>{const t=cur();if(!t){toast('Play a song first');return}window.abyssVersions(t)};st.after(b)},1200);
 
 /* right-click menu: Versions */
 const _oc=openCtx;openCtx=function(e,t,o){const r=_oc.apply(this,arguments);try{if(t&&!t.raw.local&&!t.raw.uzi&&!ctx.querySelector('[data-dv]')){const b=document.createElement('button');b.dataset.dv='1';b.innerHTML='<svg class="ic"><use href="#i-queue"/></svg>Versions';
   b.onclick=ev=>{ev.stopPropagation();closeCtx();window.abyssVersions(t)};const hr=ctx.querySelector('hr');hr?hr.after(b):ctx.appendChild(b)}}catch(x){}return r};
 
 /* ---------- dock button ---------- */
-setTimeout(()=>{const fr=document.getElementById('bFriends');if(!fr||document.getElementById('bDisc'))return;const b=fr.cloneNode(false);b.id='bDisc';b.title='Discover: era timeline, live radio, snippets, versions (D)';b.setAttribute('aria-label','Discover');
+setTimeout(()=>{const fr=document.getElementById('bFriends');if(!fr||document.getElementById('bDisc'))return;const b=document.createElement('button');b.className=fr.className;b.id='bDisc';b.dataset.tip='Discover (D)';b.setAttribute('aria-label','Discover');
   b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';b.onclick=()=>openP();fr.after(b)},1500);
 
 /* ---------- music video behind the player + remaster chip ---------- */
