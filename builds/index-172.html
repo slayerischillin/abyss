@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="171">
+<meta name="abyss-version" content="172">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5394,7 +5394,7 @@ let yt={linked:false};const scUrl=()=>store.get('scProfile','');
 async function refreshYt(){try{yt=window.__acct&&window.__acct()?await call('me'):{linked:false,signedOut:true}}catch(e){yt={linked:false,err:e.message}}paint()}
 function paint(){const box=document.getElementById('lkBox');if(!box)return;const sc=scUrl();
   box.innerHTML='<h4 style="margin:0 0 6px">Linked accounts</h4><p style="margin:0 0 8px;font-size:13px;opacity:.7">Link YouTube Music and SoundCloud to play almost any song in Abyss.</p><div id="lkMsg" style="display:none;margin:6px 0 4px;padding:9px 12px;border-radius:12px;font-size:12.5px;background:rgba(255,255,255,.08)"></div>'+
-   '<div class="lkRow"><span class="lkI"><img alt="YouTube Music" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Youtube_Music_icon.svg/256px-Youtube_Music_icon.svg.png"></span><div class="lkT"><b>YouTube Music</b><small>'+(yt.linked?'Linked'+(yt.name?' as '+H(yt.name):''):yt.signedOut?'Sign in to Abyss to link it':'Your likes, playlists and YouTube search')+'</small></div>'+(yt.signedOut?'':yt.linked?'<button type="button" class="lk g" data-a="ytun">Unlink</button>':'<button type="button" class="lk" data-a="ytlink">Link</button>')+'</div>'+
+   '<div class="lkRow"><span class="lkI"><img alt="YouTube Music" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Youtube_Music_icon.svg/1280px-Youtube_Music_icon.svg.png"></span><div class="lkT"><b>YouTube Music</b><small>'+(yt.linked?'Linked'+(yt.name?' as '+H(yt.name):''):yt.signedOut?'Sign in to Abyss to link it':'Your likes, playlists and YouTube search')+'</small></div>'+(yt.signedOut?'':yt.linked?'<button type="button" class="lk g" data-a="ytun">Unlink</button>':'<button type="button" class="lk" data-a="ytlink">Link</button>')+'</div>'+
    (yt.linked?'<div class="lkB"><button type="button" class="lk" data-a="ytlikes">♥ Liked songs</button><button type="button" class="lk g" data-a="ytpl">Playlists</button><input class="lkIn" id="lkQ" placeholder="Search YouTube or paste a link"></div>':'')+
    '<div class="lkRow"><span class="lkI"><img alt="SoundCloud" referrerpolicy="no-referrer" src="https://images.icon-icons.com/2699/PNG/512/soundcloud_logo_icon_170717.png"></span><div class="lkT"><b>SoundCloud</b><small>'+(sc?'Linked: '+H(sc.replace(/^https?:\/\/(www\.)?/,'')):'Paste your SoundCloud profile link')+'</small></div>'+(sc?'<button type="button" class="lk g" data-a="scun">Unlink</button>':'')+'</div>'+
    (sc?'<div class="lkB"><button type="button" class="lk" data-a="sclikes">♥ My likes</button><button type="button" class="lk g" data-a="scme">My tracks</button><button type="button" class="lk g" data-a="scsets">My playlists</button><input class="lkIn" id="lkS" placeholder="Paste any SoundCloud link"></div>':'<div class="lkB"><input class="lkIn" id="lkP" placeholder="https://soundcloud.com/yourname"><button type="button" class="lk" data-a="sclink">Link</button></div>');

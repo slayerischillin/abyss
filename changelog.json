@@ -6,7 +6,8 @@
    "date": "Dec 19, 2026",
    "changes": [
     "Linked accounts: YouTube Music and SoundCloud now show their real icons",
-    "Remasters: a glowing Remaster button sits under the song title, next to Versions, when a song has one"
+    "Remasters: a glowing Remaster button sits under the song title, next to Versions, when a song has one",
+    "Fixed the YouTube Music icon in Settings"
    ]
   },
   {
