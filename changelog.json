@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 175,
+   "title": "Patch Note #37",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music songs now show up in normal search, under your Abyss results. Tap one to play it",
+    "Strictly YouTube Music: only real songs from YouTube Music's catalog, no Shorts, clips or random videos",
+    "Music videos: when the archive has no real music video for a Juice WRLD song, Abyss plays the official one from YouTube behind the player, muted and synced to the song"
+   ]
+  },
+  {
    "version": 174,
    "title": "Patch Note #36",
    "date": "Dec 20, 2026",

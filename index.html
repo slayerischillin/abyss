@@ -5148,6 +5148,7 @@ const st=document.createElement('style');st.textContent=`
 /* music video behind the player */
 #mvBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s}
 #mvBg.on{opacity:1}#mvBg{contain:strict}#mvBg video{width:100%;height:100%;object-fit:cover}
+#mvBg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%);border:0;pointer-events:none}
 #mvBg::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(5,3,10,.45)),linear-gradient(rgba(5,3,10,.2),transparent 25%,transparent 65%,rgba(5,3,10,.7))}
 body.mvOn #fx{visibility:hidden}
 #mvChip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:400;-webkit-app-region:no-drag;pointer-events:auto;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
@@ -5259,16 +5260,27 @@ const vid=mv.querySelector('video'),chip=document.createElement('button');chip.i
 const rm=document.createElement('button');rm.id='rmChip';rm.type='button';rm.title='Play the remaster';rm.setAttribute('aria-label','Play the remaster');rm.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';rm.hidden=true;(function place(){const st=document.getElementById('cStudio');if(st){const v=document.getElementById('cVer');(v||st).after(rm)}else setTimeout(place,500)})();
 let mvFor='',mvOff=store.get('mvOff',false);
 chip.addEventListener('pointerdown',e=>e.stopPropagation());chip.onclick=e=>{e.stopPropagation();mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
-function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
+let bgW=null;const bgCmd=(c,v)=>{try{bgW&&bgW.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
+addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!bgW||e.source!==bgW)return;if(d.ev==='ready'){bgCmd('seek',audio.currentTime||0);if(audio.paused)bgCmd('pause');mv.classList.add('on');document.body.classList.add('mvOn')}else if(d.ev==='error')stopMv()});
+const mvNorm=x=>String(x||'').toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const mvSong=x=>{let v=String(x||'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ');if(v.includes(' - '))v=v.slice(v.indexOf(' - ')+3);return mvNorm(v.replace(/&/g,' and ').replace(/\b(feat|ft)\.?\s.*$/i,'').replace(/juice\s*wrld/ig,' ').replace(/["“”‘’']/g,''))};
+async function mvYt(t){const name=mvSong(titleOf(t));if(!name)return'';const c=store.get('mvYt',{}),h=c[name];if(h&&(h.id||Date.now()-h.at<6048e5))return h.id;
+  const r=window.abyssYtFind&&await abyssYtFind('Juice WRLD '+titleOf(t)+' official music video','mv');if(r==null)return'';
+  const BAD=/visuali[sz]er|lyric|audio|live|concert|performance|reaction|cover|remix|slowed|sped|reverb|8d|nightcore|fan\s*made|tribute|unreleased|snippet|leak|edit\b|amv|#shorts/i;
+  const ok=r.filter(x=>/official\s*(music\s*)?video|music\s*video|\(video\)|dir(ected|\.)?\s*by/i.test(x.title)&&!BAD.test(x.title)&&mvSong(x.title)===name&&/juice\s*wrld/i.test(x.title+' '+x.channel));
+  const best=ok.find(x=>/juice\s*wrld|lyrical\s*lemonade/i.test(x.channel))||ok[0];c[name]={id:best?best.id:'',at:Date.now()};store.set('mvYt',c);return c[name].id}
+async function ytBg(t,k){const id=await mvYt(t);if(!id||String((cur()||{}).id)!==k||mvOff)return;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';
+  f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0)});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
+function stopMv(){mv.querySelectorAll('iframe').forEach(f=>f.remove());bgW=null;vid.style.display='';document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');rm.hidden=true;return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');rm.hidden=true;
   if(!isJuice(t))return;
   const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
   const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/visuali[sz]er|lyric\s*video|audio|interview|vlog|backstage|behind|live|concert|performance|studio|freestyle|stream|podcast|documentary|snippet/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
-  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
+  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}else if(!mvOff&&!document.body.classList.contains('perf'))ytBg(t,k);
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.hidden=false;rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
-audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
-audio.addEventListener('pause',()=>{try{vid.pause()}catch(e){}});
-audio.addEventListener('seeked',()=>{if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
+audio.addEventListener('play',()=>{sync();bgCmd('play');if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
+audio.addEventListener('pause',()=>{bgCmd('pause');try{vid.pause()}catch(e){}});
+audio.addEventListener('seeked',()=>{bgCmd('seek',audio.currentTime);if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
 audio.addEventListener('loadstart',()=>setTimeout(()=>sync(),50));
 function mvSetting(){const box=document.getElementById('offBox');if(!box||document.getElementById('mvSet'))return;const d=document.createElement('div');d.id='mvSet';d.className=box.className;
   d.innerHTML='<h4 style="margin:0 0 6px">Music videos</h4><label style="display:flex;align-items:center;gap:12px;cursor:pointer"><input type="checkbox" id="mvTog" style="width:18px;height:18px"><span>Play a song\'s official music video behind the player when it has one</span></label>';
@@ -5427,6 +5439,23 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bS
 })();
 
 setInterval(()=>{const L=document.getElementById('lyrTab');if(!L)return;const t=typeof cur==='function'&&cur();const c=t?(typeof shownCover==='function'?shownCover(t):coverOf(t))||eraCover(t):'';const v=c?'url("'+String(c).replace(/"/g,'%22')+'")':'none';if(L.style.getPropertyValue('--ltCov')!==v)L.style.setProperty('--ltCov',v)},1500);
+
+/* ================= v175: YouTube Music songs in normal search (strictly YouTube Music: the server keeps only "Artist - Topic" uploads) ================= */
+(()=>{
+async function ytFind(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
+  try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(!d.setup&&!d.error)return d.items||[]}catch(e){}
+  try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});return r.ok?((await r.json()).items||[]):null}catch(e){return null}}
+window.abyssYtFind=ytFind;
+const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff}';document.head.appendChild(st);
+let ytQ='',ytItems=[],tm;const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function paintYt(){const box=$('#res');box.querySelectorAll('.ytmSec').forEach(x=>x.remove());if($('#view').value!=='lib'||!ytItems.length||ytQ!==$('#q').value.trim())return;
+  const sec=document.createElement('div');sec.className='ytmSec';sec.innerHTML='<div class="ytmHead"><img alt="" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/6/6a/Youtube_Music_icon.svg">YOUTUBE MUSIC</div>';
+  ytItems.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm">YT MUSIC</i></b><small>'+H(x.channel)+'</small></div>';
+    b.onclick=()=>abyssExt.play(ytItems.slice(i).map(y=>({src:'yt',id:y.id,title:y.title,channel:y.channel})),0);sec.appendChild(b)});box.appendChild(sec)}
+const _r=renderList;renderList=function(){_r.apply(this,arguments);try{paintYt()}catch(e){}};
+const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments);const q=$('#q').value.trim();
+  if(reset&&$('#view').value==='lib'&&q.length>1&&q!==ytQ){clearTimeout(tm);tm=setTimeout(async()=>{if($('#q').value.trim()!==q)return;const items=await ytFind(q);if($('#q').value.trim()!==q)return;ytItems=(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')})).slice(0,12);ytQ=q;paintYt()},600)}else paintYt();return r};
+})();
 </script>
 </body>
 </html>

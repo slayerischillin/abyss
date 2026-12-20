@@ -4,12 +4,12 @@
 <body><div id="p"></div>
 <script>
 /* Abyss embeds this https page so YouTube sees a real web address; the desktop app's own file:// page gets error 153. */
-const id=(new URLSearchParams(location.search).get('v')||'').replace(/[^\w-]/g,'').slice(0,11);
+const Q=new URLSearchParams(location.search),id=(Q.get('v')||'').replace(/[^\w-]/g,'').slice(0,11),bg=Q.get('bg')==='1';
 const send=(ev,data)=>parent.postMessage({abyssYt:1,ev,data},'*');
 let p;
-window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('p',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin},
-  events:{onReady:()=>{p.playVideo();send('ready')},onStateChange:e=>send('state',e.data),onError:e=>send('error',e.data)}})};
-addEventListener('message',e=>{const c=e.data&&e.data.abyssYtCmd;if(!p)return;if(c==='pause')p.pauseVideo();else if(c==='play')p.playVideo()});
+window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('p',{videoId:id,playerVars:Object.assign({autoplay:1,playsinline:1,rel:0,origin:location.origin,start:Math.max(0,+Q.get('t')|0)},bg?{controls:0,disablekb:1,fs:0,iv_load_policy:3,mute:1}:{}),
+  events:{onReady:()=>{if(bg)p.mute();p.playVideo();send('ready')},onStateChange:e=>send('state',e.data),onError:e=>send('error',e.data)}})};
+addEventListener('message',e=>{const c=e.data&&e.data.abyssYtCmd;if(!p)return;if(c==='pause')p.pauseVideo();else if(c==='play')p.playVideo();else if(c==='seek')p.seekTo(+e.data.v||0,true)});
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body></html>
