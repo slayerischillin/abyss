@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="190">
+<meta name="abyss-version" content="191">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -4686,7 +4686,7 @@ function build(period){S=stats(period);TH=themeOf(+String(S.period||'').replace(
   o.push({pal:1,html:'<div class="wIn"><p class="wK" data-r>'+(s.isYear?'This year':'In '+H(s.label))+' you spent</p><div class="wNum" data-r="pop" data-count="'+s.minutes+'">0</div><h2 class="wH s" data-r>minutes listening</h2><p class="wP" data-r>That\'s '+(hours>=24?'<b>'+(hours/24).toFixed(1)+' full days</b>':'<b>'+hours+' hours</b>')+' of music'+(s.top[0]?', or about '+Math.max(1,Math.round(s.minutes/3.5)).toLocaleString()+' plays of '+H(titleOf(s.top[0].t)):'')+'.'+(s.estimated?' <span style="opacity:.6">(Worked out from everything you\'ve played. Abyss tracks each month exactly from now on.)</span>':'')+'</p></div>'});
   if(s.top[0])o.push({pal:2,art:art(s.top[0].t),html:'<div class="wIn wCols"><div data-r="pop"><img class="wCov wFloat" alt="" referrerpolicy="no-referrer" src="'+H(art(s.top[0].t))+'"></div><div><p class="wK" data-r>Your #1 song</p><h2 class="wH s" data-r>'+H(titleOf(s.top[0].t))+'</h2><p class="wP" data-r>'+H(artistOf(s.top[0].t))+' · '+H(subOf(s.top[0].t))+'</p><div class="wChips" data-r><div class="wChip"><b data-count="'+s.top[0].n+'">0</b><small>plays</small></div><div class="wChip"><b>'+Math.round(s.top[0].n*(secs(s.top[0].t.raw.length)||180)/60)+'</b><small>minutes</small></div></div></div></div>'});
   if(s.top.length>1)o.push({pal:3,art:art(s.top[0].t),html:'<div class="wIn"><p class="wK" data-r>On repeat</p><h2 class="wH s" data-r>Your top songs</h2><ul class="wList">'+s.top.map((x,i)=>'<li data-r="side"><em>'+(i+1)+'</em><img alt="" referrerpolicy="no-referrer" src="'+H(art(x.t))+'"><div><b>'+H(titleOf(x.t))+'</b><small>'+H(artistOf(x.t))+' · '+x.n+' plays</small></div></li>').join('')+'</ul></div>'});
-  if(s.artists.length)o.push({pal:4,art:s.artists[0].t?art(s.artists[0].t):'',html:'<div class="wIn"><p class="wK" data-r>Your top artist'+(s.artists.length>1?'s':'')+'</p><h2 class="wH wGrad" data-r="pop">'+H(s.artists[0].name)+'</h2><ul class="wList">'+s.artists.map((a,i)=>'<li data-r="side"><em>'+(i+1)+'</em>'+(a.t?'<img alt="" referrerpolicy="no-referrer" src="'+H(art(a.t))+'">':'')+'<div><b>'+H(a.name)+'</b><small>'+a.n.toLocaleString()+' plays</small></div></li>').join('')+'</ul></div>'});
+  if(s.artists.length)o.push({pal:4,art:s.artists[0].t?art(s.artists[0].t):'',html:'<div class="wIn"><p class="wK" data-r>Your top artist'+(s.artists.length>1?'s':'')+'</p><h2 class="wH wGrad" data-r="pop">'+H(s.artists[0].name)+'</h2><ul class="wList">'+s.artists.map((a,i)=>'<li data-r="side"><em>'+(i+1)+'</em>'+(a.t?'<img alt="" referrerpolicy="no-referrer" data-artist="'+H(a.name)+'" src="'+H(art(a.t))+'">':'')+'<div><b>'+H(a.name)+'</b><small>'+a.n.toLocaleString()+' plays</small></div></li>').join('')+'</ul></div>'});
   if(s.erasBy&&s.erasBy.length){const bars=g=>{const mx=g.eras[0][1]||1;return '<div class="wEraCol"><p class="wK" data-r style="margin:0 0 6px">'+H(g.artist)+'</p>'+g.eras.map(([e,v],i)=>'<div class="wBar" data-r="bar" style="width:'+Math.max(38,Math.round(v/mx*100))+'%"><span>'+H(e)+'</span><small>#'+(i+1)+'</small></div>').join('')+'</div>'};
     const two=s.erasBy.length>1;o.push({pal:5,html:'<div class="wIn" style="width:min('+(two?1100:760)+'px,100%)"><p class="wK" data-r>Your top era'+(two?'s':'')+'</p><h2 class="wH'+(two?' s':'')+'" data-r="pop">'+(two?H(s.erasBy[0].eras[0][0])+' <span style="opacity:.55">&amp;</span> '+H(s.erasBy[1].eras[0][0]):H(s.erasBy[0].eras[0][0]))+'</h2><div class="wEras'+(two?' two':'')+'">'+s.erasBy.map(bars).join('')+'</div></div>'})}
   o.push({pal:6,html:'<div class="wIn" style="text-align:center"><p class="wK" data-r>Your listening personality</p><h2 class="wH wGrad" data-r="pop">'+H(s.persona.name)+'</h2><p class="wP" data-r style="margin-left:auto;margin-right:auto">'+H(s.persona.line)+'</p><div class="wChips" data-r style="justify-content:center"><div class="wChip"><b data-count="'+s.songs+'">0</b><small>songs</small></div><div class="wChip"><b data-count="'+s.likes+'">0</b><small>liked</small></div>'+(s.tracked?'<div class="wChip"><b>'+((s.peak%12)||12)+(s.peak<12?' AM':' PM')+'</b><small>peak hour</small></div>':'')+(s.best>1?'<div class="wChip"><b>'+s.best+'</b><small>day streak</small></div>':'')+'<div class="wChip"><b>'+s.unrelPct+'%</b><small>unreleased</small></div></div></div>'});
@@ -5473,10 +5473,14 @@ const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','ex
 /* banned artists, unless the song is with one of the GOOD artists. Add names to either list to change it. */
 const BANNED=[/jelly\s*roll/i,/tyler,?\s*the\s*creator/i,/malcolm\s*todd/i,/lil\s*peep/i,/kats\s*eye/i,/\bbts\b/i,/\bche\b/i];
 const GOOD=/juice\s*wrld|lil\s*uzi|kodak\s*black/i;
+/* K-pop: whole artist names (so "Jin" never catches "Jinx"), any Korean text, or Spotify tagging the artist k-pop */
+const KPOP=new Set(['bts','blackpink','twice','straykids','newjeans','aespa','seventeen','exo','redvelvet','itzy','lesserafim','ive','gidle','idle','enhypen','tomorrowxtogether','txt','nct','nct127','nctdream','nctu','nctwish','wayv','ateez','mamamoo','bigbang','gdragon','jungkook','jimin','v','rm','suga','agustd','jhope','jin','lisa','jennie','rose','jisoo','illit','babymonster','kissoflife','nmixx','kep1er','fromis9','ikon','shinee','taemin','superjunior','girlsgeneration','snsd','taeyeon','iu','psy','sunmi','hyuna','chungha','monstax','theboyz','zerobaseone','zb1','riize','boynextdoor','tws','xg','katseye','bibi','zico','day6','stayc','everglow','loona','wondergirls','2ne1','bol4','ohmygirl','apink','gfriend','viviz','weeekly','purplekiss','billlie','nflying','cravity','p1harmony','xikers','team','sf9','chaeunwoo','pentagon','btob','vixx','got7','jacksonwang','bambam','marktuan','jayb','2pm','taeyang','daesung','jeonsomi','somi','hwasa','moonbyul','wheein','leehi','akmu','heize','younha','tiffanyyoung','wendy','seulgi','taeyong','haechan','jaehyun','doyoung','baekhyun','chanyeol','sehun','xiumin','suho','yuqi','soyeon','meovv','izna','hearts2hearts','kiiikiii','qwer','fiftyfifty','cortis','alldayproject','triples','artms','loossemble','woodz','kangdaniel','dprian','dprlive','jessi','leeyoungji']);
+const HANGUL=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
+const kpopWho=who=>who.split(/,|&|\+|\/|\sx\s|\sand\s|\bfeat\.?|\bft\.?|\bwith\b|[()\[\]]/i).some(a=>KPOP.has(a.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')));
 const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.artist||'');if(GOOD.test(t+' '+c))return false;
   /* who's on the song: the artist field, (feat./with ...) in the title, and "Artist - Song" style video titles */
   const who=c+' '+(t.match(/[(\[]\s*(feat|ft|with|prod)[^)\]]*/gi)||[]).join(' ')+' '+(t.includes(' - ')?t.split(' - ')[0]:'');
-  if(BANNED.some(r=>r.test(who)))return true;
+  if(BANNED.some(r=>r.test(who))||x.kpop||HANGUL.test(t+' '+c)||kpopWho(who))return true;
   return X_RE.test(t+' '+c)&&!xPick(t)};
 const xPick=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const n of X_SONGS)if(k.includes(n))return true;return false};
 const xMid=v=>typeof v==='string'?v.replace(/xxxtentacion/gi,'XXXTENTAMID'):v;
@@ -5605,6 +5609,17 @@ const mk=(k,name)=>{const b=document.createElement('button');b.className='sBtn g
     else{b.disabled=true;const ok=await W.signin(k);b.disabled=false;paint(ok);toast(ok?'Signed in to '+name+'. It kicks in from the next song.':name+' sign-in was closed before it finished.')}}catch(e){b.disabled=false;toast('Sign-in failed: '+(e.message||e))}};
   W.signinStatus().then(s=>paint(s[k])).catch(()=>paint(false));foot.insertBefore(b,foot.children[1])};
 mk('spotify','Spotify');mk('youtube','YouTube')})();
+
+/* ================= v191: artist photos. Any <img data-artist="Name"> swaps to that artist's official Spotify profile picture
+   (looked up by Abyss Server, remembered for 30 days; keeps the song cover when Spotify has no match). ================= */
+(()=>{const C=store.get('artistPic',{}),busy={};
+const get=name=>{const k=name.toLowerCase(),h=C[k];if(h&&Date.now()-h.at<(h.img?30:1)*864e5)return Promise.resolve(h.img);
+  return busy[k]||(busy[k]=fetch(SUPA.url+'/functions/v1/sp?'+new URLSearchParams({artist:name}),{headers:{apikey:SUPA.key}}).then(r=>r.ok?r.json():null)
+    .then(d=>{if(!d||d.setup)return'';C[k]={img:d.img||'',at:Date.now()};store.set('artistPic',C);return C[k].img}).catch(()=>'').finally(()=>{delete busy[k]}))};
+window.abyssArtistPic=get;
+const fill=root=>(root.querySelectorAll?root:document).querySelectorAll('img[data-artist]:not([data-ap])').forEach(im=>{im.dataset.ap=1;get(im.dataset.artist).then(u=>{if(u){im.src=u;im.classList.add('artistPic')}})});
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)fill(n.matches&&n.matches('img[data-artist]')?n.parentNode||n:n)}))).observe(document.body,{childList:true,subtree:true});
+const st=document.createElement('style');st.textContent='img.artistPic{border-radius:50%!important;object-fit:cover}';document.head.appendChild(st);fill(document)})();
 
 /* ================= v185: miniplayer (desktop app 1.2+): the window becomes a small always-on-top player.
    Two sizes: bar (cover + controls + lyric line) and tall (big cover + three lyric lines). ================= */

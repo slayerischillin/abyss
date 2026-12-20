@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 191,
+   "title": "Patch Note #53",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "K-pop is banned: a list of K-pop artists, any song with Korean text, and anything Spotify tags as K-pop. Songs with Juice WRLD, Lil Uzi Vert or Kodak Black still show",
+    "Your top artists now show each artist's official Spotify profile picture (needs Spotify set up on Abyss Server)"
+   ]
+  },
+  {
    "version": 190,
    "title": "Patch Note #52",
    "date": "Dec 20, 2026",
