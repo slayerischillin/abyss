@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="158">
+<meta name="abyss-version" content="159">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5146,18 +5146,22 @@ const mv=document.createElement('div');mv.id='mvBg';mv.innerHTML='<video muted l
 const vid=mv.querySelector('video'),chip=document.createElement('button');chip.id='mvChip';chip.innerHTML='🎬 Music video · tap to hide';document.body.appendChild(chip);
 const rm=document.createElement('button');rm.id='rmChip';document.body.appendChild(rm);
 let mvFor='',mvOff=store.get('mvOff',false);
-chip.onclick=()=>{mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos hidden':'Music videos on');sync(true)};
+chip.onclick=()=>{mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
 function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.pause()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');
   if(!isJuice(t))return;
   const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
-  const v=vids.filter(x=>VID.test(x.name)).sort((a,b)=>(/music video|official/i.test(b.name)-/music video|official/i.test(a.name))||((b.size||0)-(a.size||0)))[0];
+  const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b|visuali[sz]er|lyric\s*video/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/interview|vlog|backstage|behind|live|concert|performance|studio session|freestyle|stream|podcast|documentary/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
   if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k)return;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.textContent='✨ Remaster available';rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
 audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on'))vid.play().catch(()=>{})});
 audio.addEventListener('pause',()=>{try{vid.pause()}catch(e){}});
 audio.addEventListener('seeked',()=>{if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
 audio.addEventListener('loadstart',()=>setTimeout(()=>sync(),50));
+function mvSetting(){const box=document.getElementById('offBox');if(!box||document.getElementById('mvSet'))return;const d=document.createElement('div');d.id='mvSet';d.className=box.className;
+  d.innerHTML='<h4 style="margin:0 0 6px">Music videos</h4><label style="display:flex;align-items:center;gap:12px;cursor:pointer"><input type="checkbox" id="mvTog" style="width:18px;height:18px"><span>Play a song\'s official music video behind the player when it has one</span></label>';
+  box.after(d);const c=d.querySelector('#mvTog');c.checked=!mvOff;c.onchange=()=>{mvOff=!c.checked;store.set('mvOff',mvOff);sync(true);toast(mvOff?'Music videos off':'Music videos on')}}
+mvSetting();new MutationObserver(()=>mvSetting()).observe(document.body,{childList:true,subtree:true});
 window.abyssDiscover={open:openP,close:closeP,tuneIn,leaveLive,onAir:()=>pool&&onAir(pool)};
 })();
 

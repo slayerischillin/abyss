@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 159,
+   "title": "Patch Note #22",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Music videos: only a song's official music video plays behind the player now, not interviews or other footage",
+    "New setting: turn music videos on or off in Settings"
+   ]
+  },
+  {
    "version": 158,
    "title": "Patch Note #21",
    "date": "Dec 19, 2026",
