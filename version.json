@@ -1,6 +1,6 @@
 {
- "version": 178,
- "file": "builds/index-178.html",
- "notes": "YouTube Music in the main player, real music videos only",
- "title": "Patch Note #40"
+ "version": 179,
+ "file": "builds/index-179.html",
+ "notes": "No captions on music videos, archive videos back",
+ "title": "Patch Note #41"
 }

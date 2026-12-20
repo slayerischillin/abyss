@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="178">
+<meta name="abyss-version" content="179">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5268,19 +5268,25 @@ async function mvYt(t){const name=mvSong(titleOf(t));if(!name)return'';const c=s
   const r=window.abyssYtFind&&await abyssYtFind('Juice WRLD '+titleOf(t),'mv');if(r==null)return'';
   c[name]={id:mvPick(r,name),at:Date.now()};store.set('mvYt2',c);return c[name].id}
 /* most-viewed real music video whose song name matches exactly */
+function mvArchive(vids,t){const name=mvSong(titleOf(t));if(!name)return null;
+  const BAD=/visuali[sz]er|lyric|audio|interview|vlog|backstage|behind|live|concert|performance|studio|freestyle|stream|podcast|documentary|snippet|animat|cartoon|trailer|game|fan\s*made|edit\b|amv|tribute|reaction|teaser|preview/i;
+  return vids.filter(x=>{const n=String(x.name||'').replace(/\.[a-z0-9]{2,4}$/i,'');return VID.test(x.name)&&/music\s*video|official\s*(music\s*)?video|\bmv\b/i.test(n)&&!BAD.test(x.path||n)&&mvSong(n.replace(/\b(official\s*)?(music\s*)?video\b|\bmv\b/ig,' '))===name})
+    .sort((a,b)=>(/official/i.test(b.name)-/official/i.test(a.name))||((b.size||0)-(a.size||0)))[0]||null}
 function mvPick(r,name){const BAD=/visuali[sz]er|lyric|audio|live|concert|performance|reaction|cover|remix|slowed|sped|reverb|8d|nightcore|chipmunk|lofi|fan\s*made|tribute|unreleased|snippet|leak|edit\b|amv|#|中文|translat/i;
   const views=v=>{const m=String(v||'').match(/([\d.]+)\s*([KMB]?)/i);return m?+m[1]*({k:1e3,m:1e6,b:1e9}[m[2].toLowerCase()]||1):0};
   const ok=r.filter(x=>!BAD.test(x.title)&&mvSong(x.title)===name&&/juice\s*wrld/i.test(x.title+' '+x.channel)&&(/official\s*(music\s*)?video|music\s*video|\(video\)|dir(ected|\.)?\s*by/i.test(x.title)||/^juice\s*wrld$|lyrical\s*lemonade/i.test(x.channel)));
   const rank=x=>views(x.views)*(/^juice\s*wrld$|lyrical\s*lemonade/i.test(x.channel)?10:1);return(ok.sort((a,b)=>rank(b)-rank(a))[0]||{}).id||''}
 function ytBg(id,k){if(!id||String((cur()||{}).id)!==k||mvOff)return;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';
-  f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0)});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
+  f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0),r:3});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
 function stopMv(){mv.querySelectorAll('iframe').forEach(f=>f.remove());bgW=null;vid.style.display='';document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');rm.hidden=true;return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');rm.hidden=true;
   if(!isJuice(t))return;
-  const rems=unreleased(t)?await filesFor('Remixes & Edits/Remaster',t):[];if(!cur()||String(cur().id)!==k)return;
-  /* only the official YouTube video: the archive's music-video folders hold mislabeled clips (cartoons, studio footage, game trailers) */
-  const yv=mvOff||document.body.classList.contains('perf')?'':await mvYt(t).catch(()=>'');if(!cur()||String(cur().id)!==k)return;
-  ytBg(yv,k);
+  const off=mvOff||document.body.classList.contains('perf');
+  const [vids,rems]=await Promise.all([off?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
+  const v=off?null:mvArchive(vids,t);
+  /* the archive's own video first when its file is clearly this song's music video; otherwise the official one from YouTube */
+  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
+  else{const yv=off?'':await mvYt(t).catch(()=>'');if(!cur()||String(cur().id)!==k)return;ytBg(yv,k)}
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.hidden=false;rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
 audio.addEventListener('play',()=>{sync();bgCmd('play');if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
 audio.addEventListener('pause',()=>{bgCmd('pause');try{vid.pause()}catch(e){}});
@@ -5478,7 +5484,7 @@ const vol=()=>B.muted.get.call(audio)?0:B.volume.get.call(audio);
 function kill(){if(f)f.remove();f=win=null;ready=false}
 function load(id){kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';
   f.style.cssText='position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;border:0';
-  f.src=WRAP+'?'+new URLSearchParams({v:id,a:1,r:2});/* r: skips the browser's cached copy of older player pages */document.body.appendChild(f);win=f.contentWindow}
+  f.src=WRAP+'?'+new URLSearchParams({v:id,a:1,r:3});/* r: skips the browser's cached copy of older player pages */document.body.appendChild(f);win=f.contentWindow}
 addEventListener('message',e=>{const d=e.data;if(!on||!d||!d.abyssYt||!win||e.source!==win)return;
   if(d.ev==='ready'){ready=true;cmd('vol',vol());cmd('rate',B.playbackRate.get.call(audio)||1);if(st.t)cmd('seek',st.t);cmd(want?'play':'pause')}
   else if(d.ev==='time'){const v=d.data||{};st.t=+v.t||0;if(v.d>0&&v.d!==st.d){const first=!isFinite(st.d);st.d=+v.d;if(first){fire('loadedmetadata');fire('canplay')}fire('durationchange')}if(!st.paused)fire('timeupdate')}

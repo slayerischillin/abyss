@@ -7,8 +7,10 @@
 const Q=new URLSearchParams(location.search),id=(Q.get('v')||'').replace(/[^\w-]/g,'').slice(0,11),bg=Q.get('bg')==='1';
 const send=(ev,data)=>parent.postMessage({abyssYt:1,ev,data},'*');
 let p;
-window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('p',{videoId:id,playerVars:Object.assign({autoplay:Q.get('a')==='1'?0:1,playsinline:1,rel:0,origin:location.origin,start:Math.max(0,+Q.get('t')|0)},bg?{controls:0,disablekb:1,fs:0,iv_load_policy:3,mute:1}:{}),
-  events:{onReady:()=>{if(bg)p.mute();if(Q.get('a')!=='1')p.playVideo();send('ready',{d:p.getDuration()});if(Q.get('a')==='1')setInterval(()=>{try{send('time',{t:p.getCurrentTime(),d:p.getDuration()})}catch(x){}},250)},onStateChange:e=>send('state',e.data),onError:e=>send('error',e.data)}})};
+/* the background video never shows captions, even if the viewer's YouTube account turns them on */
+const noCc=()=>{if(bg)try{p.unloadModule('captions');p.unloadModule('cc')}catch(x){}};
+window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('p',{videoId:id,playerVars:Object.assign({autoplay:Q.get('a')==='1'?0:1,playsinline:1,rel:0,origin:location.origin,start:Math.max(0,+Q.get('t')|0)},bg?{controls:0,disablekb:1,fs:0,iv_load_policy:3,mute:1,cc_load_policy:0}:{}),
+  events:{onReady:()=>{if(bg)p.mute();noCc();if(Q.get('a')!=='1')p.playVideo();send('ready',{d:p.getDuration()});if(Q.get('a')==='1')setInterval(()=>{try{send('time',{t:p.getCurrentTime(),d:p.getDuration()})}catch(x){}},250)},onStateChange:e=>{if(e.data===1)noCc();send('state',e.data)},onError:e=>send('error',e.data)}})};
 addEventListener('message',e=>{const c=e.data&&e.data.abyssYtCmd;if(!p)return;if(c==='pause')p.pauseVideo();else if(c==='play')p.playVideo();else if(c==='seek')p.seekTo(+e.data.v||0,true);else if(c==='vol'){p.setVolume(Math.round((+e.data.v||0)*100));p.unMute()}else if(c==='rate')p.setPlaybackRate(+e.data.v||1)});
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>

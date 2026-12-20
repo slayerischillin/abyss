@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 179,
+   "title": "Patch Note #41",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Background music videos no longer show YouTube captions",
+    "The archive's own music videos are back and come first, but only when the file itself is named as that song's music video. Animations, trailers, studio clips and wrongly filed videos are skipped",
+    "YouTube is only used when the archive has no matching video"
+   ]
+  },
+  {
    "version": 178,
    "title": "Patch Note #40",
    "date": "Dec 20, 2026",
