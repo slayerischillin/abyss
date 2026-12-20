@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 177,
+   "title": "Patch Note #39",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music search now shows every matching song, the same results the YouTube Music app gives, with artist, album and length",
+    "Works for everyone, no YouTube account linking needed"
+   ]
+  },
+  {
    "version": 176,
    "title": "Patch Note #38",
    "date": "Dec 20, 2026",

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="176">
+<meta name="abyss-version" content="177">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5445,18 +5445,18 @@ setInterval(()=>{const L=document.getElementById('lyrTab');if(!L)return;const t=
 /* ================= v175: YouTube Music songs in normal search (strictly YouTube Music: the server keeps only "Artist - Topic" uploads) ================= */
 (()=>{
 async function ytFind(q,kind){const base=SUPA.url+'/functions/v1/',qs='?'+new URLSearchParams({q,kind:kind||''});
-  try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(!d.setup&&!d.error)return d.items||[]}catch(e){}
-  try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});return r.ok?((await r.json()).items||[]):null}catch(e){return null}}
+  try{const d=await(await fetch(base+'yt'+qs,{headers:{apikey:SUPA.key}})).json();if(!d.setup&&!d.error){const a=d.items||[];a.ytm=!!d.ytm;return a}}catch(e){}
+  try{const t=window.__token&&await window.__token();if(!t)return null;const r=await fetch(base+'ytlink/search'+qs,{headers:{Authorization:'Bearer '+t,apikey:SUPA.key}});if(!r.ok)return null;const d=await r.json(),a=d.items||[];a.ytm=!!d.ytm;return a}catch(e){return null}}
 window.abyssYtFind=ytFind;
 const st=document.createElement('style');st.textContent='.ytmHead{display:flex;align-items:center;gap:8px;margin:18px 6px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.75}.ytmHead img{width:18px;height:18px}.row .tag.ytm{background:#ff0033;color:#fff}';document.head.appendChild(st);
 let ytQ='',ytItems=[],tm;const H=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function paintYt(){const box=$('#res');box.querySelectorAll('.ytmSec').forEach(x=>x.remove());if($('#view').value!=='lib'||!ytItems.length||ytQ!==$('#q').value.trim())return;
   const sec=document.createElement('div');sec.className='ytmSec';sec.innerHTML='<div class="ytmHead"><img alt="" referrerpolicy="no-referrer" src="https://upload.wikimedia.org/wikipedia/commons/6/6a/Youtube_Music_icon.svg">YOUTUBE MUSIC</div>';
-  ytItems.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm">YT MUSIC</i></b><small>'+H(x.channel)+'</small></div>';
+  ytItems.forEach((x,i)=>{const b=document.createElement('button');b.className='row';b.innerHTML='<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+H(x.art)+'"><div><b>'+H(x.title)+'<i class="tag ytm">YT MUSIC</i></b><small>'+H([x.channel,x.album].filter(Boolean).join(' • '))+'</small></div><em class="len">'+H(x.length||'')+'</em>';
     b.onclick=()=>abyssExt.play(ytItems.slice(i).map(y=>({src:'yt',id:y.id,title:y.title,channel:y.channel})),0);sec.appendChild(b)});box.appendChild(sec)}
 const _r=renderList;renderList=function(){_r.apply(this,arguments);try{paintYt()}catch(e){}};
 const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments);const q=$('#q').value.trim();
-  if(reset&&$('#view').value==='lib'&&q.length>1&&q!==ytQ){clearTimeout(tm);tm=setTimeout(async()=>{if($('#q').value.trim()!==q)return;const items=await ytFind(q);if($('#q').value.trim()!==q)return;ytItems=(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')})).slice(0,12);ytQ=q;paintYt()},600)}else paintYt();return r};
+  if(reset&&$('#view').value==='lib'&&q.length>1&&q!==ytQ){clearTimeout(tm);tm=setTimeout(async()=>{if($('#q').value.trim()!==q)return;const items=await ytFind(q);if($('#q').value.trim()!==q)return;ytItems=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));ytQ=q;paintYt()},600)}else paintYt();return r};
 })();
 </script>
 </body>
