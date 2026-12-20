@@ -3,7 +3,8 @@ contextBridge.exposeInMainWorld('abyssWin', {
   min: () => ipcRenderer.send('win', 'min'),
   max: () => ipcRenderer.send('win', 'max'),
   close: () => ipcRenderer.send('win', 'close'),
-  mini: on => ipcRenderer.send('mini', !!on),
+  setup: () => ipcRenderer.invoke('setup-get'),
+  mini: (on, size) => ipcRenderer.send('mini', !!on, size || 'bar'),
   onState: fn => ipcRenderer.on('win-state', (_, s) => fn(s)),
   rpc: msg => ipcRenderer.send('rpc', msg),
   upd: {

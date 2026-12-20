@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 185,
+   "title": "Patch Note #47",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Miniplayer rebuilt: blurred moving cover background, bigger cover, fading lyric line, shuffle, repeat and like, a seek bar you can drag, scroll for volume, Space and arrow keys",
+    "Tall miniplayer: click the cover for a big-cover version with two lyric lines and times; click again to go back",
+    "YouTube ads: no more label. The YouTube player just shows up so you can press Skip, and in the miniplayer it fills the window",
+    "Needs the Abyss 1.2 desktop app (new portable download)"
+   ]
+  },
+  {
    "version": 184,
    "title": "Patch Note #46",
    "date": "Dec 20, 2026",

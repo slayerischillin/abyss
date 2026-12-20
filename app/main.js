@@ -69,14 +69,18 @@ function create() {
 }
 // miniplayer: the main window shrinks into a small always-on-top player and back
 const miniOf = new WeakMap();
-ipcMain.on('mini', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
-  if (on && !miniOf.has(w)) {
-    miniOf.set(w, { b: w.getBounds(), max: w.isMaximized(), full: w.isFullScreen() });
-    if (w.isFullScreen()) w.setFullScreen(false); if (w.isMaximized()) w.unmaximize();
-    const a = require('electron').screen.getDisplayMatching(w.getBounds()).workArea;
-    w.setMinimumSize(300, 96); w.setBounds({ width: 380, height: 116, x: a.x + a.width - 400, y: a.y + a.height - 136 });
-    w.setAlwaysOnTop(true, 'floating'); w.setVisibleOnAllWorkspaces(true);
-  } else if (!on && miniOf.has(w)) {
+const MINI = { bar: [420, 132], tall: [340, 470] };
+ipcMain.on('mini', (e, on, size) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
+  const [mw, mh] = MINI[size] || MINI.bar;
+  if (on) {
+    if (!miniOf.has(w)) {
+      miniOf.set(w, { b: w.getBounds(), max: w.isMaximized(), full: w.isFullScreen() });
+      if (w.isFullScreen()) w.setFullScreen(false); if (w.isMaximized()) w.unmaximize();
+      const a = require('electron').screen.getDisplayMatching(w.getBounds()).workArea;
+      w.setMinimumSize(300, 110); w.setBounds({ width: mw, height: mh, x: a.x + a.width - mw - 20, y: a.y + a.height - mh - 20 });
+      w.setAlwaysOnTop(true, 'floating'); w.setVisibleOnAllWorkspaces(true);
+    } else { const b = w.getBounds(); w.setBounds({ width: mw, height: mh, x: b.x + b.width - mw, y: b.y + b.height - mh }); } // switch size, keep the bottom-right corner in place
+  } else if (miniOf.has(w)) {
     const m = miniOf.get(w); miniOf.delete(w);
     w.setAlwaysOnTop(false); w.setVisibleOnAllWorkspaces(false); w.setMinimumSize(900, 600); w.setBounds(m.b);
     if (m.max) w.maximize(); if (m.full) w.setFullScreen(true);
@@ -85,6 +89,8 @@ ipcMain.on('mini', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender
 });
 ipcMain.on('win', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
   if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize(); else if (a === 'close') w.close(); });
+/* choices made in AbyssSetup.exe (setup.json next to Abyss.exe), applied by the player on first launch */
+ipcMain.handle('setup-get', () => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(process.execPath), 'setup.json'), 'utf8')); } catch { return null; } });
 ipcMain.handle('upd-get', () => ({ feed: feed(), version: curVer() }));
 ipcMain.handle('upd-set', (e, f) => { const c = readCfg(); c.feed = String(f || '').trim(); writeCfg(c); checkUpdate(BrowserWindow.fromWebContents(e.sender), true); return feed(); });
 ipcMain.on('upd-check', e => checkUpdate(BrowserWindow.fromWebContents(e.sender), true));
