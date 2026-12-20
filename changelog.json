@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 160,
+   "title": "Patch Note #23",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Every Wrapped edition is now its own world: a different live background, slide transitions, title intro, cover style and layout",
+    "Neon Abyss rides a synthwave sun, Deep Ocean sinks you under the waves, Toxic decodes like a terminal, Retro Tape plays like an old tape, Starlight warps through space, and 10 more",
+    "Inferno burns, Arctic snows, Candy bounces, Monochrome prints like a magazine and Dreamscape drifts"
+   ]
+  },
+  {
    "version": 159,
    "title": "Patch Note #22",
    "date": "Dec 19, 2026",
