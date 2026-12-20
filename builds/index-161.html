@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="160">
+<meta name="abyss-version" content="161">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3418,7 +3418,7 @@ const uzi=(()=>{const token=()=>window.abyssToken(),sfetch=(...a)=>window.abyssS
     return tiles[era]=c.toDataURL('image/jpeg',.85)};
   const src=f=>FN+'?f='+encodeURIComponent(f)+'&k='+encodeURIComponent(tk);
   function toRaw(x){const n=nice(x.n);return{id:'uz:'+x.f,name:n.name,tag:n.tag,uzi:true,unleaked:true,uzFile:x.f,artist:'Lil Uzi Vert',category:'uzi',era:{name:x.e,description:x.p||x.e},album:x.p||x.e,length:''}}
-  function fill(list){items=list.map(toRaw);items.forEach(r=>{window.__ulMap[r.id]={src:src(r.uzFile),art:arts[r.id]||arts['era:'+r.era.name]||tile(r.era.name)}})}
+  function fill(list){items=list.filter(x=>!/\[\s*v1\s*\]/i.test([x.n,x.e,x.p].join(' '))).map(toRaw);items.forEach(r=>{window.__ulMap[r.id]={src:src(r.uzFile),art:arts[r.id]||arts['era:'+r.era.name]||tile(r.era.name)}})}
   function paintOpt(){const v=$('#view');let o=v.querySelector('option[value=uzi]');
     if(false&&ok&&!o){o=document.createElement('option');o.value='uzi';o.textContent='Lil Uzi Vert';const a=v.querySelector('option[value=unleaked]')||v.querySelector('option[value=local]');a.insertAdjacentElement('afterend',o)}
     if(!ok&&o){if(v.value==='uzi'){v.value='lib';load(true)}o.remove()}try{paintChips();if(openPl&&openPl.virtual)renderPl()}catch(e){}}

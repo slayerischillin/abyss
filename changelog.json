@@ -1,6 +1,14 @@
 {
  "versions": [
   {
+   "version": 161,
+   "title": "Patch Note #24",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Lil Uzi Vert: songs and albums marked [V1] no longer show up anywhere in Abyss"
+   ]
+  },
+  {
    "version": 160,
    "title": "Patch Note #23",
    "date": "Dec 19, 2026",
