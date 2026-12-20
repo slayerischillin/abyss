@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="155">
+<meta name="abyss-version" content="156">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1632,7 +1632,7 @@ body.perf #clock{filter:none!important}
 <label class="fl"><b>Serper key</b><small>For fan-made covers. Free 2,500 searches at serper.dev</small><input class="fld" id="sKey" type="password" placeholder="Paste your key"></label></div>
 <div class="sec"><h4>Playback</h4><label class="tg"><span><b>Resume where I left off</b><small>Bring back your last song when Abyss opens</small></span><input type="checkbox" id="sResume"><i></i></label><label class="tg"><span><b>Preload the next song</b><small>Next song starts instantly</small></span><input type="checkbox" id="sPre"><i></i></label><label class="tg"><span><b>Performance mode</b><small>Turn off the heavy effects if it lags</small></span><input type="checkbox" id="sPerf"><i></i></label></div>
 <div class="sec dcSec"><h4>Discord</h4><label class="tg"><span><b>Show what I'm listening to</b><small>Your Discord status shows the song, cover and time left</small></span><input type="checkbox" id="sDisc"><i></i></label><label class="tg"><span><b>Show the lyric I'm on</b><small>The line being sung appears under the song name</small></span><input type="checkbox" id="sDiscLyr"><i></i></label><small id="dcSt" class="dcSt"></small><div class="shRow dcAnd"><button class="sBtn" id="dcConnect">Connect Discord</button><button class="sBtn ghost" id="dcDisc">Disconnect</button></div></div>
-<div class="sec"><h4>Connection</h4><label class="fl"><b>API address</b><input class="fld" id="sBase"></label><label class="fl"><b>Account token</b><small>Optional</small><input class="fld" id="sTok" type="password"></label></div>
+<div hidden><input id="sBase"><input id="sTok" type="password"></div>
 <div id="updBox" class="sec"><h4>Updates</h4><small id="updVer">Version</small><label>Update link<input class="fld" id="sFeed" placeholder="https://raw.githubusercontent.com/you/abyss/main"></label><div class="shRow"><button class="sBtn" id="updChk">Check for updates</button><button class="sBtn ghost" id="updReset" title="Go back to the version that came with the app">Undo updates</button></div><small id="updSt"></small></div>
   </div><div class="shFoot"><button class="sBtn ghost" id="wnBtn" style="margin-right:auto">What's new</button><button class="sBtn ghost" id="sClose">Cancel</button><button class="sBtn main" id="sSave">Save</button></div></dialog>
 
@@ -1927,7 +1927,7 @@ async function releasedCover(t){if(relCache[t.id]!==undefined)return relCache[t.
     if(hit)u=hit.artworkUrl100.replace('100x100bb','1000x1000bb')}catch{}
   if(!u&&s.image_url)u=s.image_url;relCache[t.id]=u;store.set('relc',relCache);return u}
 /* ---- shared fan-made covers (Supabase) ---- */
-const SUPA={url:'https://zatflznpjjketcannyih.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InphdGZsem5wamprZXRjYW5ueWloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNDU1NjAsImV4cCI6MjExMDkyMTU2MH0.FF3GKKzok5xu3EPqG3de_NeEG4csuRGWLAhhV-VDyEA'};
+const SUPA={url:'https://slayer.taileb0605.ts.net',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhYnlzcyIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzY2MDAwMDAwLCJleHAiOjIxMTAwMDAwMDB9.6tFiuMwt0zM9EuZHP-kpBfXSDtSwmt6t9jqvZJ84FSI'};
 /* (sfetch is set up at the top of the script so every request on phones uses a clean fetch) */
 const supaOn=()=>!!(SUPA.url&&SUPA.key);
 const commCache={};const myPicks=store.get('myPicks',{});
@@ -4746,7 +4746,7 @@ const css=document.createElement('style');css.textContent=`
 #annBar .aT{flex:1;min-width:0}#annBar button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
 #mntOv{position:fixed;inset:0;z-index:400;display:none;place-items:center;text-align:center;color:#fff;background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--glow) 30%,#07040d),#07040d)}#mntOv.on{display:grid}
 #mntOv h2{font:600 clamp(46px,7vw,90px)/.9 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:16px 0 10px}#mntOv p{max-width:520px;margin:0 auto 22px;opacity:.8;font-size:16px;line-height:1.5}
-#mntOv img{width:110px;filter:drop-shadow(0 0 30px var(--glow))}#mntOv button{padding:13px 30px;border-radius:999px;border:0;font-weight:700;cursor:pointer;color:#0b0a10;background:radial-gradient(120% 90% at 30% 15%,#fff,#e9e4f2 60%,#cfc6df);box-shadow:inset 0 -2px 5px rgba(0,0,0,.12),0 10px 26px -10px var(--glow)}#mntOv button:active{transform:scale(.96)}
+#mntOv .mAdm{display:block;margin-top:18px;color:rgba(255,255,255,.55);font-size:13px;text-decoration:underline;text-underline-offset:3px}#mntOv img{width:110px;filter:drop-shadow(0 0 30px var(--glow))}#mntOv button{padding:13px 30px;border-radius:999px;border:0;font-weight:700;cursor:pointer;color:#0b0a10;background:radial-gradient(120% 90% at 30% 15%,#fff,#e9e4f2 60%,#cfc6df);box-shadow:inset 0 -2px 5px rgba(0,0,0,.12),0 10px 26px -10px var(--glow)}#mntOv button:active{transform:scale(.96)}
 /* ---------- admin panel: liquid glass ---------- */
 #admP{position:fixed;inset:0;z-index:350;display:none;align-items:center;justify-content:center;opacity:0;background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--glow) 16%,transparent),rgba(4,2,8,.72));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:opacity .4s}
 #admP.on{display:flex;opacity:1}
@@ -4805,11 +4805,12 @@ async function loadAnnouncement(){try{const rows=await q('announcements?select=i
     requestAnimationFrame(()=>bar.classList.add('on'));
     bar.querySelector('button').onclick=()=>{store.set('annSeen',[...gone,a.id].slice(-50));bar.classList.remove('on')}}catch(e){}}
 /* ---------- everyone: maintenance mode ---------- */
-const ov=document.createElement('div');ov.id='mntOv';ov.innerHTML='<div><img alt="" src="icons/abyss.png" onerror="this.remove()"><h2>Be right back</h2><p class="mMsg"></p><button>Try again</button></div>';document.body.appendChild(ov);
-ov.querySelector('button').onclick=()=>checkMaint();
+const ov=document.createElement('div');ov.id='mntOv';ov.innerHTML='<div><img alt="" src="icons/abyss.png" onerror="this.remove()"><h2>Be right back</h2><p class="mMsg"></p><button class="mTry">Try again</button><a class="mAdm" href="#">Admin sign in</a></div>';document.body.appendChild(ov);
+ov.querySelector('.mTry').onclick=()=>checkMaint();
+let admPass=false;ov.querySelector('.mAdm').onclick=e=>{e.preventDefault();admPass=true;ov.classList.remove('on');const w=setInterval(async()=>{if(me()){clearInterval(w);await checkAdmin();admPass=false;checkMaint()}},1500)};
 let maintOn=false;
 async function checkMaint(){try{const r=await q('app_flags?select=value&key=eq.maintenance',{},true)||[];const v=r[0]&&r[0].value||{};maintOn=!!v.on;
-    if(maintOn&&!isAdmin){ov.querySelector('.mMsg').textContent=v.message||'Abyss is getting an upgrade. It\'ll be back in a few minutes.';ov.classList.add('on');try{audio.pause()}catch(e){}}
+    if(maintOn&&!isAdmin&&!admPass){ov.querySelector('.mMsg').textContent=v.message||'Abyss is getting an upgrade. It\'ll be back in a few minutes.';ov.classList.add('on');try{audio.pause()}catch(e){}}
     else{ov.classList.remove('on');if(maintOn&&isAdmin)toast('Maintenance mode is on (only you can use Abyss)')}}catch(e){}}
 /* ---------- everyone: banned accounts are signed out ---------- */
 async function checkBan(){if(!me())return;try{const why=await rpc('am_i_banned');if(why){toast('This account was banned'+(why!=='banned'?': '+why:''));setTimeout(()=>{try{$('#acSignOut').click()}catch(e){}},1200)}}catch(e){}}

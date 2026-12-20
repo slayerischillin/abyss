@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 156,
+   "title": "Patch Note #19",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Abyss now runs on its own server, so accounts, friends, Jams, Connect and profile pictures work again",
+    "No more outages from hitting someone else's usage limits",
+    "Cleaned up Settings: removed the Connection section"
+   ]
+  },
+  {
    "version": 155,
    "title": "Patch Note #18",
    "date": "Nov 29, 2026",
