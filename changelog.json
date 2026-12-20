@@ -1,6 +1,17 @@
 {
  "versions": [
   {
+   "version": 178,
+   "title": "Patch Note #40",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music songs now play in the main player, like every other song: seek bar, queue, next/previous, likes, playlists and history all work",
+    "Your YouTube liked songs and playlists from Settings play in the main player too",
+    "Music videos: only the official video from YouTube is used now. The archive's video folders had game trailers, cartoons and studio clips, so they're no longer used",
+    "Music video lookup no longer needs a YouTube account or key, and Armed And Dangerous now finds its official video"
+   ]
+  },
+  {
    "version": 177,
    "title": "Patch Note #39",
    "date": "Dec 20, 2026",
