@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="165">
+<meta name="abyss-version" content="166">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5222,15 +5222,15 @@ async function radioView(B,live){const p=await getPool();if(!live())return;if(!p
 /* ---------- Snippets search ---------- */
 function snippets(B,live){B.innerHTML='<div class="dsIn"><input id="snQ" placeholder="Search snippets, like Lucid Dreams" autocomplete="off"></div><div id="snL"><div class="dsEmpty">Type a song name to find its snippets.</div></div>';
   const inp=B.querySelector('#snQ');inp.onkeydown=e=>e.stopPropagation();let tm=0;
-  inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim(),L=B.querySelector('#snL');if(q.length<2){L.innerHTML='<div class="dsEmpty">Type a song name to find its snippets.</div>';return}
+  inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim(),L=B.querySelector('#snL');try{if(q.length<2){L.innerHTML='<div class="dsEmpty">Type a song name to find its snippets.</div>';return}
     L.innerHTML='<div class="dsEmpty">Searching…</div>';const found=await browse('Snippets',q);let items=found.filter(x=>x.type!=='directory'&&x.type!=='folder'&&(AUD.test(x.name)||VID.test(x.name)));
     const dirs=found.filter(x=>x.type==='directory'||x.type==='folder'||(!AUD.test(x.name)&&!VID.test(x.name)&&!/\.[a-z0-9]{2,4}$/i.test(x.name))).slice(0,8);
-    for(const d of dirs){const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)))}
-    if(!found.length&&!items.length){const top=await browse('Snippets','');const lq=q.toLowerCase();const m=top.filter(x=>x.name.toLowerCase().includes(lq)).slice(0,8);for(const d of m){if(AUD.test(d.name))items.push(d);else{const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)))}}}if(!live()||inp.value.trim()!==q)return;
+    for(const d of dirs){const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)||VID.test(x.name)))}
+    if(!found.length&&!items.length){const top=await browse('Snippets','');const lq=q.toLowerCase();const m=top.filter(x=>x.name.toLowerCase().includes(lq)).slice(0,8);for(const d of m){if(AUD.test(d.name)||VID.test(d.name))items.push(d);else{const inside=await browse(d.path||('Snippets/'+d.name),'');items=items.concat(inside.filter(x=>AUD.test(x.name)||VID.test(x.name)))}}}if(!live()||inp.value.trim()!==q)return;
     if(!items.length){L.innerHTML='<div class="dsEmpty">No snippets found for "'+H(q)+'"</div>';return}
-    const tracks=items.filter(x=>AUD.test(x.name)).slice(0,200).map(x=>fileTrack(x,'snippet'));
-    L.innerHTML=tracks.map((t,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(t.raw.name)+'</b><small>'+H(t.path.split('/').slice(1,-1).join(' / ')||'Snippets')+'</small></div><span class="dsTag sn">SNIPPET</span></div>').join('');
-    L.querySelectorAll('.dsR').forEach(r=>r.onclick=()=>{leaveLive();queue=tracks.slice(+r.dataset.i);play(0)})},300)};
+    const tracks=items.filter(x=>x&&x.name&&(AUD.test(x.name)||VID.test(x.name))).slice(0,200).map(x=>fileTrack(x,'snippet'));if(!tracks.length){L.innerHTML='<div class="dsEmpty">No playable snippets found for "'+H(q)+'"</div>';return}
+    L.innerHTML=tracks.map((t,i)=>'<div class="dsR" data-i="'+i+'"><span class="pi">▶</span><div class="nfo"><b>'+H(t.raw.name)+'</b><small>'+H(t.path.split('/').slice(1,-1).join(' / ')||'Snippets')+'</small></div><span class="dsTag sn">'+(VID.test(t.path)?'VIDEO':'SNIPPET')+'</span></div>').join('');
+    L.querySelectorAll('.dsR').forEach(r=>r.onclick=()=>{leaveLive();queue=tracks.slice(+r.dataset.i);play(0)})}catch(err){L.innerHTML='<div class="dsEmpty">Couldn\'t search snippets right now ('+H(err.message||err)+')</div>'}},300)};
   setTimeout(()=>inp.focus(),50)}
 
 /* ---------- versions of one song: every take, plus snippets and remasters ---------- */

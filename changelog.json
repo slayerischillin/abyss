@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 166,
+   "title": "Patch Note #29",
+   "date": "Dec 19, 2026",
+   "changes": [
+    "Snippets: video snippets now show up in search and play like any other song",
+    "Snippets search always tells you when nothing matches instead of staying blank"
+   ]
+  },
+  {
    "version": 165,
    "title": "Patch Note #28",
    "date": "Dec 19, 2026",
