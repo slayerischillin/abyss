@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 176,
+   "title": "Patch Note #38",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Music videos: the official music video from YouTube now always comes first. The archive's music-video folders had mislabeled clips (animations, studio footage), so those are only used when YouTube has no official video",
+    "Fixed the update loop where \"Update ready · Restart\" kept coming back, and phones not updating"
+   ]
+  },
+  {
    "version": 175,
    "title": "Patch Note #37",
    "date": "Dec 20, 2026",

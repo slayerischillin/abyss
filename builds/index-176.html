@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="175">
+<meta name="abyss-version" content="176">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5269,14 +5269,16 @@ async function mvYt(t){const name=mvSong(titleOf(t));if(!name)return'';const c=s
   const BAD=/visuali[sz]er|lyric|audio|live|concert|performance|reaction|cover|remix|slowed|sped|reverb|8d|nightcore|fan\s*made|tribute|unreleased|snippet|leak|edit\b|amv|#shorts/i;
   const ok=r.filter(x=>/official\s*(music\s*)?video|music\s*video|\(video\)|dir(ected|\.)?\s*by/i.test(x.title)&&!BAD.test(x.title)&&mvSong(x.title)===name&&/juice\s*wrld/i.test(x.title+' '+x.channel));
   const best=ok.find(x=>/juice\s*wrld|lyrical\s*lemonade/i.test(x.channel))||ok[0];c[name]={id:best?best.id:'',at:Date.now()};store.set('mvYt',c);return c[name].id}
-async function ytBg(t,k){const id=await mvYt(t);if(!id||String((cur()||{}).id)!==k||mvOff)return;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';
+function ytBg(id,k){if(!id||String((cur()||{}).id)!==k||mvOff)return;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';
   f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0)});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
 function stopMv(){mv.querySelectorAll('iframe').forEach(f=>f.remove());bgW=null;vid.style.display='';document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');rm.hidden=true;return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');rm.hidden=true;
   if(!isJuice(t))return;
   const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
   const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/visuali[sz]er|lyric\s*video|audio|interview|vlog|backstage|behind|live|concert|performance|studio|freestyle|stream|podcast|documentary|snippet/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
-  if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}else if(!mvOff&&!document.body.classList.contains('perf'))ytBg(t,k);
+  /* the official YouTube video wins: the archive's music-video folders hold mislabeled clips */
+  const yv=mvOff||document.body.classList.contains('perf')?'':await mvYt(t).catch(()=>'');if(!cur()||String(cur().id)!==k)return;
+  if(yv)ytBg(yv,k);else if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.hidden=false;rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
 audio.addEventListener('play',()=>{sync();bgCmd('play');if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
 audio.addEventListener('pause',()=>{bgCmd('pause');try{vid.pause()}catch(e){}});
