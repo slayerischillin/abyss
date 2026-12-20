@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="172">
+<meta name="abyss-version" content="173">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1455,7 +1455,7 @@ body.perf #clock{filter:none!important}
 /* v150: full-screen lyrics show the song's cover, blurred, behind everything */
 #lyr.full>.lbg{position:absolute!important;inset:-25%!important;z-index:0!important;display:block!important;opacity:1!important;background:var(--art) center/cover no-repeat,#120c1c!important}
 #lyr.full>.lbg::after{background:linear-gradient(180deg,rgba(8,5,12,.25),rgba(8,5,12,.45) 50%,rgba(8,5,12,.7))!important}
-</style>
+#lyrTab{isolation:isolate}#lyrTab::before{content:"";position:absolute;inset:-60px;z-index:-1;background:var(--ltCov,none) center/cover no-repeat;filter:blur(60px) saturate(1.4) brightness(.55);transform:scale(1.1);opacity:.9;transition:background-image .6s}#lyrTab::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,4,12,.35),rgba(6,4,12,.75))}#lyr.full{transform:none!important;translate:none!important;rotate:none!important}</style>
 </head>
 <body style="--art:none">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5.5v13L9 12z" fill="currentColor" stroke="none"/><rect x="5" y="5.5" width="2.6" height="13" rx="1.1" fill="currentColor" stroke="none"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5.5v13L15 12z" fill="currentColor" stroke="none"/><rect x="16.4" y="5.5" width="2.6" height="13" rx="1.1" fill="currentColor" stroke="none"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5C19 15.6 12 20 12 20z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h0"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol><symbol id="i-lyr" viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7.5L7 21v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M9 9.2c-.9 0-1.4.6-1.4 1.4s.6 1.3 1.3 1.3c0 .9-.5 1.4-1.2 1.6M14.2 9.2c-.9 0-1.4.6-1.4 1.4s.6 1.3 1.3 1.3c0 .9-.5 1.4-1.2 1.6"/></symbol><symbol id="i-lsearch" viewBox="0 0 24 24"><path d="M3.5 6h11M3.5 11h7M3.5 16h5"/><circle cx="16" cy="15" r="4"/><path d="M19 18l2.5 2.5"/></symbol><symbol id="i-pls" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="2.5"/><path d="M4 7v11.5A2.5 2.5 0 0 0 6.5 21H17"/><path d="M15.5 6.5v6.2"/><circle cx="13.6" cy="12.8" r="1.9"/><path d="M15.5 6.5l2.2.8"/></symbol><symbol id="i-lplus" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h7M18 14v7M14.5 17.5h7"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol><symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 6h12M3 12h12M3 18h7"/><path d="M17 14v7l5-3.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol></svg>
@@ -2162,12 +2162,12 @@ const lyrOpen=()=>$('#lyr').classList.contains('open');
 const esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const adlib=x=>esc(x).replace(/\(([^)]*)\)/g,'<span class="ad">($1)</span>');
 function gapify(L){const o=[];L.forEach((l,i)=>{if(l.txt==='♪')return;if(i===0&&l.t>6)o.push({t:0,gap:1});o.push(l);const n=L[i+1];if(n&&n.t-l.t>12)o.push({t:l.t+Math.min(6,(n.t-l.t)/2),gap:1})});return o}
-function parseLRC(x){const out=[];x.split(/\r?\n/).forEach(l=>{const tags=[...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],txt=l.replace(/\[[^\]]*\]/g,'').trim();tags.forEach(m=>out.push({t:+m[1]*60+ +m[2],txt:txt||'♪'}))});return out.sort((a,b)=>a.t-b.t)}
+function parseLRC(x){const out=[];x.split(/\r?\n/).forEach(l=>{const tags=[...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],txt=l.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,'').replace(/\s{2,}/g,' ').trim();tags.forEach(m=>out.push({t:+m[1]*60+ +m[2],txt:txt||'♪'}))});return out.sort((a,b)=>a.t-b.t)}
 const lyrKey=x=>String(x||'').toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft|with)\b.*$/,'').replace(/&/g,'and').replace(/[^a-z0-9]+/g,'');
 function apiLyrics(r){const sy=r&&r.synced_lyrics,pl=r&&r.lyrics;let synced=null;
   try{if(typeof sy==='string'&&/\[\d+:\d+/.test(sy))synced=parseLRC(sy);else{const a=typeof sy==='string'&&sy.trim().startsWith('[')?JSON.parse(sy):Array.isArray(sy)?sy:null;
-    if(a&&a.length)synced=a.map(x=>({t:+(x.time??x.t??x.start??(x.startTimeMs!=null?x.startTimeMs/1000:NaN)),txt:String(x.text??x.line??x.words??x.txt??'').trim()||'♪'})).filter(x=>!isNaN(x.t)).sort((a,b)=>a.t-b.t)}}catch(e){}
-  const plain=typeof pl==='string'?pl.replace(/\r/g,'').trim():'';if((synced&&synced.length)||plain)return{synced:synced&&synced.length?synced:null,plain};return null}
+    if(a&&a.length)synced=a.map(x=>({t:+(x.time??x.t??x.start??(x.startTimeMs!=null?x.startTimeMs/1000:NaN)),txt:String(x.text??x.line??x.words??x.txt??'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,'').replace(/\s{2,}/g,' ').trim()||'♪'})).filter(x=>!isNaN(x.t)).sort((a,b)=>a.t-b.t)}}catch(e){}
+  const plain=typeof pl==='string'?pl.replace(/\r/g,'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,'').trim():'';if((synced&&synced.length)||plain)return{synced:synced&&synced.length?synced:null,plain};return null}
 async function fetchLyrics(t){if(lyrCache[t.id])return lyrCache[t.id];
   const own=apiLyrics(t.raw);if(own&&own.synced){lyrCache[t.id]=own;return own}
   const lf=(typeof sfetch==='function')?sfetch:fetch;
@@ -2177,7 +2177,7 @@ async function fetchLyrics(t){if(lyrCache[t.id])return lyrCache[t.id];
       const res=(await r.json()).filter(x=>(t.raw.artist?true:/juice/i.test(x.artistName||''))&&want.includes(lyrKey(x.trackName))&&(!dur||!x.duration||Math.abs(x.duration-dur)<=12));
       res.sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||(dur?Math.abs(a.duration-dur)-Math.abs(b.duration-dur):0));
       if(res[0]){best=res[0];if(best.syncedLyrics)break}}catch{}}
-  const v=best&&(best.syncedLyrics||!own)?{synced:best.syncedLyrics?parseLRC(best.syncedLyrics):null,plain:best.plainLyrics||(own&&own.plain)||'',inst:best.instrumental}:own||{none:true};lyrCache[t.id]=v;return v}
+  const v=best&&(best.syncedLyrics||!own)?{synced:best.syncedLyrics?parseLRC(best.syncedLyrics):null,plain:(best.plainLyrics||(own&&own.plain)||'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,''),inst:best.instrumental}:own||{none:true};lyrCache[t.id]=v;return v}
 async function showLyrics(){const t=cur(),body=$('#lyrBody'),msg=$('#lyrMsg');if(!t){body.innerHTML='';msg.textContent='Play a song first';return}
   if(lyrFor===t.id)return;lyrFor=t.id;lyrOn=-1;lyrLines=[];$('#lyrT').textContent=titleOf(t);$('#lyrA').textContent=artistOf(t);$('#lyrE').textContent=isSC(t)?'SoundCloud era':subOf(t);$('#lyrC').src=coverEl.currentSrc||coverOf(t)||eraCover(t);body.innerHTML='';body.className='';msg.textContent='Finding lyrics...';
   const v=await fetchLyrics(t);if(cur()!==t)return;$('#lyrOv').textContent=lyrOffs[t.id]?(lyrOffs[t.id]>0?'+':'')+lyrOffs[t.id]+'s':'';
@@ -5151,7 +5151,7 @@ const st=document.createElement('style');st.textContent=`
 #mvBg::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(5,3,10,.45)),linear-gradient(rgba(5,3,10,.2),transparent 25%,transparent 65%,rgba(5,3,10,.7))}
 body.mvOn #fx{visibility:hidden}
 #mvChip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:400;-webkit-app-region:no-drag;pointer-events:auto;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
-body.mvOn #mvChip{display:inline-flex}
+body.mvOn #mvChip{display:none}
 #rmChip{color:#ffb3e6}#rmChip.on{box-shadow:0 0 0 1px rgba(255,95,180,.6),0 0 16px rgba(241,7,163,.5)}
 #liveP{position:fixed;left:50%;bottom:calc(100% - 64px);display:none}
 `;document.head.appendChild(st);
@@ -5263,7 +5263,7 @@ function stopMv(){document.body.classList.remove('mvOn');mv.classList.remove('on
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');rm.hidden=true;return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');rm.hidden=true;
   if(!isJuice(t))return;
   const [vids,rems]=await Promise.all([mvOff||document.body.classList.contains('perf')?[]:filesFor('Footage',t),unreleased(t)?filesFor('Remixes & Edits/Remaster',t):[]]);if(!cur()||String(cur().id)!==k)return;
-  const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b|visuali[sz]er|lyric\s*video/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/interview|vlog|backstage|behind|live|concert|performance|studio session|freestyle|stream|podcast|documentary/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
+  const MVRE=/music\s*videos?|official\s*(music\s*)?video|\bmv\b/i;const v=vids.filter(x=>VID.test(x.name)&&MVRE.test(x.path||x.name)&&!/visuali[sz]er|lyric\s*video|audio|interview|vlog|backstage|behind|live|concert|performance|studio|freestyle|stream|podcast|documentary|snippet/i.test(x.path||x.name)).sort((a,b)=>(/official/i.test(b.path)-/official/i.test(a.path))||((b.size||0)-(a.size||0)))[0];
   if(v){vid.src=dl(v.path);vid.oncanplay=()=>{if(String((cur()||{}).id)!==k||mvOff)return;vid.oncanplay=null;mv.classList.add('on');document.body.classList.add('mvOn');try{vid.currentTime=Math.min(audio.currentTime||0,(vid.duration||1)-1)}catch(e){}if(!audio.paused)vid.play().catch(()=>{})};vid.onerror=stopMv}
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.hidden=false;rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
 audio.addEventListener('play',()=>{sync();if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
@@ -5289,7 +5289,7 @@ const VRE=/\s*[\(\[]\s*(?:v|ver\.?|version)\s*(\d+)\s*[\)\]]/i;
 const verOf=x=>{const m=String(x||'').match(VRE);return m?+m[1]:0};
 const strip=x=>String(x||'').replace(new RegExp(VRE.source,'gi'),'').replace(/\s{2,}/g,' ').trim();
 window.abyssVerOf=t=>verOf([t&&t.raw&&t.raw.name,t&&t.path].join(' '));
-const _title=titleOf;titleOf=function(t){return strip(_title.apply(this,arguments))};
+const KEEP=/^bandit$/i;const _title=titleOf;titleOf=function(t){const o=_title.apply(this,arguments),base=strip(o);return KEEP.test(base)&&verOf(o)?base+' (v'+verOf(o)+')':KEEP.test(base)&&t&&t.raw&&verOf(t.raw.name)?base+' (v'+verOf(t.raw.name)+')':base};
 const hasFeat=x=>/\b(feat|ft)\.?\s|\(with\s/i.test(String(x||''));
 const keyOf=t=>{const n=String(t.raw&&t.raw.name||_title(t));return strip(n).toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft)\.?\s.*$/,'').replace(/[^a-z0-9']+/g,' ').trim()+'|'+(hasFeat(n)?1:0)};
 const rank=t=>verOf(String(t.raw&&t.raw.name||'')+' '+(t.path||''))||1;
@@ -5420,6 +5420,8 @@ function mount(){const anchor=document.getElementById('mvSet')||document.getElem
 mount();new MutationObserver(()=>mount()).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bSet'))setTimeout(refreshYt,200)});
 })();
+
+setInterval(()=>{const L=document.getElementById('lyrTab');if(!L)return;const t=typeof cur==='function'&&cur();const c=t?(typeof shownCover==='function'?shownCover(t):coverOf(t))||eraCover(t):'';const v=c?'url("'+String(c).replace(/"/g,'%22')+'")':'none';if(L.style.getPropertyValue('--ltCov')!==v)L.style.setProperty('--ltCov',v)},1500);
 </script>
 </body>
 </html>

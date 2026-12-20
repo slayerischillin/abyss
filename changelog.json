@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": 173,
+   "title": "Patch Note #35",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Lyrics fixed: the raw <0:12.34> word timestamps no longer show up in the lyrics or in your Discord status",
+    "Full-screen lyrics no longer render tilted/skewed",
+    "Music videos in the background now only pick real music videos, never the visualizer or lyric-video versions",
+    "Removed the \"Music video · tap to hide\" chip — the videos just play in the background",
+    "The lyric search screen now shows the current song's cover, blurred, behind it instead of plain black",
+    "The solo version of Bandit now correctly shows as \"Bandit (v1)\""
+   ]
+  },
+  {
    "version": 171,
    "title": "Patch Note #34",
    "date": "Dec 19, 2026",
