@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 198,
+   "title": "Patch Note #60",
+   "date": "Dec 21, 2026",
+   "changes": [
+    "Unleaked songs that have a remaster now show up and play it: Two Phones, Mask On My Face and Baller Of The Year",
+    "They carry a REMASTER warning sign. Hover it (or tap it on a phone) and it says the song is unleaked",
+    "New remasters added to the song library are picked up on their own"
+   ]
+  },
+  {
    "version": 197,
    "title": "Patch Note #59",
    "date": "Dec 20, 2026",
