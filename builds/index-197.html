@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="196">
+<meta name="abyss-version" content="197">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3462,6 +3462,7 @@ const uzi=(()=>{const token=()=>window.abyssToken(),sfetch=(...a)=>window.abyssS
     let d={};try{d=await r.json()}catch(e){d={error:'HTTP '+r.status}}
     if(!r.ok||d.error||d.message){err=d.error||d.message||('HTTP '+r.status);if(r.status===403&&/not allowed/.test(err))err='This account is not on the Unleaked list';paintOpt();return}
     tk=d.ticket||tk;setup=!!d.setup;
+    if(setup&&!d.items&&items.length){items=[];await put('idx',null);toast('Lil Uzi Vert: the Google Drive sign-in expired. Open the Uzi playlist and press Connect Google Drive.')}
     if(d.items){fill(d.items);await put('idx',{tk,items:d.items,at:d.at})}
     paintOpt();if($('#view').value==='uzi')load(true);resume()}
     catch(e){err=e.message||'Could not reach the server';paintOpt()}finally{busy=false}}
@@ -5538,7 +5539,7 @@ const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments
   if(reset&&$('#view').value==='lib'&&q.length>1&&q!==extQ){clearTimeout(tm);tm=setTimeout(()=>{if($('#q').value.trim()!==q)return;extQ=q;got.sp=[];got.sc=[];got.yt=[];paintYt();
     const put=(k,a)=>{if(extQ!==q)return;got[k]=a||[];paintYt()};
     extFind('sp',q).then(a=>put('sp',a));extFind('sc',q).then(a=>put('sc',a));
-    Promise.all([ytFind(q),/x{3}|freddy|ghetto|bad\s*vibes|ex\s*b/i.test(q)?ytFind(q,'mv').catch(()=>[]):[]]).then(([items,vids])=>{const a=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));
+    /* YouTube Music is admins-only for now */const yA=window.abyssSeAdmin&&abyssSeAdmin.isAdmin();Promise.all([yA?ytFind(q):[],yA&&/x{3}|freddy|ghetto|bad\s*vibes|ex\s*b/i.test(q)?ytFind(q,'mv').catch(()=>[]):[]]).then(([items,vids])=>{const a=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));
       put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
 })();
 
@@ -5591,6 +5592,7 @@ const cmd=(c,v)=>{try{if(!ready)return;if(ad)ad.cmd(c,v);else win&&win.postMessa
 const vol=()=>B.muted.get.call(audio)?0:B.volume.get.call(audio);
 function kill(){gen++;if(ad)ad.destroy();ad=null;if(f)f.remove();f=win=null;ready=false;ys=-1;adOff()}
 function load(u){kind=u.split(':')[0];const id=u.slice(kind.length+1);
+  if(kind==='ytm'&&!(window.abyssSeAdmin&&abyssSeAdmin.isAdmin())){kill();setTimeout(()=>ev({ev:'error',data:'admins only right now'}),0);return}
   if(kind!=='ytm'){kill();const g=gen;f=document.createElement('div');f.style.cssText='position:fixed;left:0;bottom:0;width:300px;height:380px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(f);
     const emit=(e,data)=>{if(g===gen&&on)ev({ev:e,data})};ad=(kind==='sp'?spAdapter:scAdapter)(id,f,emit);return}
   kill();f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='YouTube player';

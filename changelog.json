@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 197,
+   "title": "Patch Note #59",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "YouTube Music is admins-only for now: its search section is hidden and its songs won't play for anyone else. Background music videos still work for everyone",
+    "Lil Uzi Vert: when the Google Drive sign-in expires, Abyss now tells the owner to reconnect it instead of every song silently failing"
+   ]
+  },
+  {
    "version": 196,
    "title": "Patch Note #58",
    "date": "Dec 20, 2026",
