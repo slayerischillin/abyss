@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="195">
+<meta name="abyss-version" content="196">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1645,6 +1645,8 @@ body.perf #clock{filter:none!important}
 </script>
 <script>
 const $=s=>document.querySelector(s);
+/* the page itself never scrolls; anything that scrolls it by accident gets put back */
+document.addEventListener('scroll',e=>{const t=e.target;if(t===document||t===document.documentElement||t===document.body){if(document.documentElement.scrollTop||document.documentElement.scrollLeft)document.documentElement.scrollTo(0,0);if(document.body&&(document.body.scrollTop||document.body.scrollLeft))document.body.scrollTo(0,0)}},true);
 /* phones: Capacitor's patched fetch can loop forever on iOS after document.write, so every request uses a clean fetch from a hidden frame */
 const _origFetch=window.fetch.bind(window);let _cleanFetch=null;
 const NATIVE_HTTP=u=>typeof u==='string'&&/^https?:/.test(u)&&!/\/files\/(download|cover-art)\/|\.(mp3|m4a|wav|flac|ogg|aac|opus|jpe?g|png|webp|gif|svg)(\?|$)/i.test(u);
@@ -2201,7 +2203,7 @@ function syncLyrics(){if(!lyrOpen()||!lyrLines.length)return;const t=cur(),ct=au
   if(i===lyrOn)return;lyrOn=i;const ps=$('#lyrBody').children;
   for(let k=0;k<ps.length;k++){const d=k-(i<0?0:i),ad=Math.min(Math.abs(d),9);ps[k].classList.toggle('on',k===i);ps[k].classList.toggle('past',k<i);ps[k].classList.toggle('near',Math.abs(k-i)===1);
     ps[k].style.opacity=k===i?1:Math.max(.15,1-ad*.11)}
-  if(ps[i]){if($('#lyr').classList.contains('full')&&window.lyrScroll&&!reduce)lyrScroll(ps[i]);else ps[i].scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}}
+  if(ps[i]){if($('#lyr').classList.contains('full')&&window.lyrScroll&&!reduce)lyrScroll(ps[i]);else{/* scroll only the lyrics box: scrollIntoView also scrolled the whole page and shifted the layout */const bx=$('#lyrBody'),r=ps[i].getBoundingClientRect(),br=bx.getBoundingClientRect();bx.scrollTo({top:bx.scrollTop+(r.top-br.top)-bx.clientHeight/2+r.height/2,behavior:reduce?'auto':'smooth'})}}}
 audio.addEventListener('timeupdate',syncLyrics);audio.addEventListener('seeked',()=>{lyrOn=-2;syncLyrics()});
 audio.addEventListener('loadedmetadata',()=>{if(lyrOpen())showLyrics()});
 /* plain lyrics: curve lines by distance from the middle while scrolling */
@@ -5164,7 +5166,7 @@ const st=document.createElement('style');st.textContent=`
 /* music video behind the player */
 #mvBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s}
 #mvBg.on{opacity:1}#mvBg{contain:strict}#mvBg video{width:100%;height:100%;object-fit:cover}
-#mvBg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%);border:0;pointer-events:none}
+#mvBg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%) scale(1.22);border:0;pointer-events:none}
 #mvBg::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 45%,transparent 40%,rgba(5,3,10,.45)),linear-gradient(rgba(5,3,10,.2),transparent 25%,transparent 65%,rgba(5,3,10,.7))}
 body.mvOn #fx{visibility:hidden}
 #mvChip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:400;-webkit-app-region:no-drag;pointer-events:auto;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
@@ -5276,8 +5278,8 @@ const vid=mv.querySelector('video'),chip=document.createElement('button');chip.i
 const rm=document.createElement('button');rm.id='rmChip';rm.type='button';rm.title='Play the remaster';rm.setAttribute('aria-label','Play the remaster');rm.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';rm.hidden=true;(function place(){const st=document.getElementById('cStudio');if(st){const v=document.getElementById('cVer');(v||st).after(rm)}else setTimeout(place,500)})();
 let mvFor='',mvOff=store.get('mvOff',false);
 chip.addEventListener('pointerdown',e=>e.stopPropagation());chip.onclick=e=>{e.stopPropagation();mvOff=!mvOff;store.set('mvOff',mvOff);toast(mvOff?'Music videos off. Turn them back on in Settings':'Music videos on');const c=document.getElementById('mvTog');if(c)c.checked=!mvOff;sync(true)};
-let bgW=null,bgHide=0;const bgCmd=(c,v)=>{try{bgW&&bgW.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
-addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!bgW||e.source!==bgW)return;/* the background video only shows while the real video is playing (state 1), so ads, which report other states, stay hidden behind the visualizer */if(d.ev==='ready'){bgCmd('seek',audio.currentTime||0);if(audio.paused)bgCmd('pause')}else if(d.ev==='state'){clearTimeout(bgHide);if(d.data===1){if(!mv.classList.contains('on'))bgCmd('seek',audio.currentTime||0);mv.classList.add('on');document.body.classList.add('mvOn')}else if(d.data!==2)bgHide=setTimeout(()=>{mv.classList.remove('on');document.body.classList.remove('mvOn')},d.data===3?1500:0)}else if(d.ev==='error')stopMv()});
+let bgW=null,bgHide=0,bgT={t:-1,at:0,s:-1};const bgCmd=(c,v)=>{try{bgW&&bgW.postMessage({abyssYtCmd:c,v},'*')}catch(e){}};
+addEventListener('message',e=>{const d=e.data;if(!d||!d.abyssYt||!bgW||e.source!==bgW)return;/* the background video only shows while the real video is playing (state 1), so ads, which report other states, stay hidden behind the visualizer */if(d.ev==='time'){const v=d.data||{};if(Math.abs((+v.t||0)-bgT.t)>.05)bgT={t:+v.t||0,at:Date.now(),s:v.s};else bgT.s=v.s}else if(d.ev==='ready'){bgT={t:-1,at:Date.now(),s:-1};bgCmd('seek',audio.currentTime||0);if(audio.paused)bgCmd('pause')}else if(d.ev==='state'){clearTimeout(bgHide);if(d.data===1){if(!mv.classList.contains('on'))bgCmd('seek',audio.currentTime||0);mv.classList.add('on');document.body.classList.add('mvOn')}else if(d.data!==2)bgHide=setTimeout(()=>{mv.classList.remove('on');document.body.classList.remove('mvOn')},d.data===3?1500:0)}else if(d.ev==='error')stopMv()});
 const mvNorm=x=>String(x||'').toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 const mvSong=x=>{let v=String(x||'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ');if(v.includes(' - '))v=v.slice(v.indexOf(' - ')+3);return mvNorm(v.replace(/&/g,' and ').replace(/\b(feat|ft)\.?\s.*$/i,'').replace(/juice\s*wrld/ig,' ').replace(/["“”‘’']/g,''))};
 async function mvYt(t){const name=mvSong(titleOf(t));if(!name)return'';const c=store.get('mvYt2',{}),h=c[name];if(h&&(h.id||Date.now()-h.at<864e5))return h.id;
@@ -5293,7 +5295,7 @@ function mvPick(r,name){const BAD=/visuali[sz]er|lyric|audio|live|concert|perfor
   const ok=r.filter(x=>!BAD.test(x.title)&&mvSong(x.title)===name&&/juice\s*wrld/i.test(x.title+' '+x.channel)&&(/official\s*(music\s*)?video|music\s*video|\(video\)|dir(ected|\.)?\s*by/i.test(x.title)||/^juice\s*wrld$|lyrical\s*lemonade/i.test(x.channel)));
   const rank=x=>views(x.views)*(/^juice\s*wrld$|lyrical\s*lemonade/i.test(x.channel)?10:1);return(ok.sort((a,b)=>rank(b)-rank(a))[0]||{}).id||''}
 function ytBg(id,k){if(!id||String((cur()||{}).id)!==k||mvOff)return;const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';
-  f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0),r:3});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
+  f.src='https://slayerischillin.github.io/abyss/yt.html?'+new URLSearchParams({v:id,bg:1,t:Math.floor(audio.currentTime||0),r:4});vid.style.display='none';mv.appendChild(f);bgW=f.contentWindow}
 function stopMv(){mv.querySelectorAll('iframe').forEach(f=>f.remove());bgW=null;vid.style.display='';document.body.classList.remove('mvOn');mv.classList.remove('on');try{vid.oncanplay=null;vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
 async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on');rm.hidden=true;return}const k=String(t.id);if(k===mvFor&&!force)return;mvFor=k;stopMv();rm.classList.remove('on');rm.hidden=true;
   if(!isJuice(t))return;
@@ -5306,6 +5308,9 @@ async function sync(force){const t=cur();if(!t){stopMv();rm.classList.remove('on
   const r=rems.find(x=>AUD.test(x.name));if(r){rm.hidden=false;rm.classList.add('on');rm.onclick=()=>{leaveLive();queue=[fileTrack(r,'remaster',t),...queue.slice(idx+1)];play(0)}}}
 audio.addEventListener('play',()=>{sync();bgCmd('play');if(mv.classList.contains('on')&&!mvOff)vid.play().catch(()=>{})});
 audio.addEventListener('pause',()=>{bgCmd('pause');try{vid.pause()}catch(e){}});
+/* keep the background video going: if it stalls (YouTube pauses it and shows its title) or drifts, resume it and line it back up with the song */
+setInterval(()=>{if(!bgW||audio.paused||!mv.classList.contains('on')||bgT.t<0)return;const stuck=Date.now()-bgT.at>3000&&bgT.s!==3,off=Math.abs(bgT.t-(audio.currentTime||0))>3&&bgT.t+1<(audio.duration||1e9);
+  if(stuck){bgCmd('play');if(off)bgCmd('seek',audio.currentTime||0);bgT.at=Date.now()}else if(off){bgCmd('seek',audio.currentTime||0);bgT.at=Date.now()}},2000);
 audio.addEventListener('seeked',()=>{bgCmd('seek',audio.currentTime);if(mv.classList.contains('on')&&vid.duration)try{vid.currentTime=audio.currentTime%vid.duration}catch(e){}});
 audio.addEventListener('loadstart',()=>setTimeout(()=>sync(),50));
 function mvSetting(){const box=document.getElementById('offBox');if(!box||document.getElementById('mvSet'))return;const d=document.createElement('div');d.id='mvSet';d.className=box.className;

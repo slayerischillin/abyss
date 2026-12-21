@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": 196,
+   "title": "Patch Note #58",
+   "date": "Dec 20, 2026",
+   "changes": [
+    "Background music videos no longer freeze on YouTube's title screen: Abyss notices a stall within a few seconds, resumes the video and lines it back up with the song",
+    "YouTube's title and logo are cropped out of the background video",
+    "Full screen lyrics no longer shift the whole page up and leave an empty band at the bottom"
+   ]
+  },
+  {
    "version": 195,
    "title": "Patch Note #57",
    "date": "Dec 20, 2026",
