@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="204">
+<meta name="abyss-version" content="205">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -6021,6 +6021,13 @@ body.nxp #bar{background:linear-gradient(90deg,color-mix(in srgb,var(--glow) 26%
 body.nx.mvOn :is(#panel,#plWin,#lyrTab,#dsc,#xLib,#nxSide){background:rgba(8,6,12,.66)!important}
 body.nx.perf #nxWave{display:none}body.nx.perf :is(#nxAura,#wash){animation:none!important}body.nx.mvOn #nxAura{display:none}@media (prefers-reduced-motion:reduce){body.nx :is(#nxAura,#wash){animation:none!important}}
 @media (max-width:980px){body.nxd #lyr:not(.full),body.nxd #qWin,body.nxd #fp{background:rgba(14,11,19,.97)!important}}
+/* ---- live lyrics card under the planet ---- */
+#nxLy{display:none}body.nxd #nxLy.on{display:flex;flex-direction:column;position:relative;width:100%;margin-top:16px;border-radius:14px;overflow:hidden;pointer-events:auto;background:linear-gradient(160deg,color-mix(in srgb,var(--glow) 34%,rgba(12,9,17,.62)),rgba(12,9,17,.5));border:1px solid rgba(255,255,255,.09);transition:border-color .25s,box-shadow .25s}
+body.nxd #nxLy:hover{border-color:color-mix(in srgb,var(--glow) 60%,transparent);box-shadow:0 14px 34px -16px var(--glow)}
+#nxLy header{display:flex;align-items:center;justify-content:space-between;padding:9px 8px 3px 14px;font:700 12.5px Barlow,sans-serif;color:#fff}#nxLy header button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:7px;background:none;color:#fff;opacity:.75;cursor:pointer}#nxLy header button:hover{opacity:1;background:rgba(255,255,255,.12)}#nxLy header svg{width:15px;height:15px}
+#nxLy .b{flex:1;min-height:0;position:relative;overflow:hidden;border:0;background:none;color:#fff;text-align:left;padding:0 14px;cursor:pointer;-webkit-mask-image:linear-gradient(#0000,#000 14%,#000 72%,#0000);mask-image:linear-gradient(#0000,#000 14%,#000 72%,#0000)}
+#nxLy .b div{position:absolute;left:14px;right:14px;top:0;transition:transform .5s cubic-bezier(.2,.8,.2,1)}#nxLy p{margin:0;padding:4px 0;font:700 16.5px/1.28 Barlow,sans-serif;opacity:.42;transform-origin:0 50%;transition:opacity .35s,transform .35s,text-shadow .35s}#nxLy p.past{opacity:.24}#nxLy p.on{opacity:1;transform:scale(1.04);text-shadow:0 0 22px var(--glow)}#nxLy.plain p{opacity:.72;font-size:14.5px;font-weight:600}
+#nxLy button:focus-visible{outline:2px solid #fff;outline-offset:-2px}body.nxd.nxLyOnly #queue{display:none!important}body.nxd.nxLyHas #queue>:nth-child(n+3){display:none!important}@media (max-height:760px){body.nxd.nxLyHas #card{margin-top:14px!important}body.nxd.nxLyHas #card h2{margin-top:22px!important}}@media (prefers-reduced-motion:reduce){#nxLy .b div,#nxLy p{transition:none}}
 /* ---- the loading screen between the two UIs ---- */
 #nxLoad{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:#040306;color:#fff;opacity:0;pointer-events:none;transition:opacity .28s;visibility:hidden}
 #nxLoad.on{opacity:1;pointer-events:auto;visibility:visible}
@@ -6097,6 +6104,28 @@ function waveLoop(ms){if(!on){wOn=false;return}requestAnimationFrame(waveLoop);i
   for(let k=0;k<2;k++){const gr=wx.createLinearGradient(0,0,0,h);gr.addColorStop(0,'hsla('+((hueNow+k*38)%360)+',90%,65%,'+(k?.3:.46)+')');gr.addColorStop(1,'hsla('+hueNow+',90%,50%,0)');wx.fillStyle=gr;wx.beginPath();wx.moveTo(0,h);
     let px=0,py=h;for(let i=0;i<=n;i++){const v=wv[k?n-1-Math.min(i,n-1):Math.min(i,n-1)],x=i/n*w,y=h-v*h*(k?.72:.92)-Math.sin(ms/900+i*.7+k*2)*3;if(!i)wx.lineTo(0,y);else wx.quadraticCurveTo(px,py,(px+x)/2,(py+y)/2);px=x;py=y}
     wx.lineTo(w,py);wx.lineTo(w,h);wx.fill()}}
+
+/* live lyrics card: the same lyrics as the panel (your own timed ones too), shown while the song plays */
+const ly=document.createElement('section');ly.id='nxLy';ly.setAttribute('aria-label','Live lyrics');ly.innerHTML='<header><span>Lyrics</span><button type="button" title="Full screen lyrics (J)" aria-label="Full screen lyrics">'+ico('full')+'</button></header><button type="button" class="b" title="Open lyrics" aria-label="Open lyrics"><div></div></button>';$('#stage').appendChild(ly);
+ly.querySelector('header button').onclick=()=>lyrFull(true);ly.querySelector('.b').onclick=()=>toggleLyr();
+let lyV=null,lyId=null,lyL=[],lyI=-2,lyWait=null;const lyIn=ly.querySelector('.b div');
+function lyTick(){if(!on||document.hidden||!B.classList.contains('nxd')||getComputedStyle($('#stage')).display==='none')return;
+  const t=cur(),v=t&&lyrCache[t.id];
+  /* lyrics are matched by song length, so wait until it is known */
+  if(t&&!v&&lyWait!==t.id&&audio.duration>0){lyWait=t.id;fetchLyrics(t).catch(()=>{}).finally(()=>{if(lyWait===t.id)setTimeout(()=>{if(lyWait===t.id)lyWait=null},3000)})}
+  if(!v||lyV!==v||lyId!==t.id){lyV=v||null;lyId=t?t.id:null;lyI=-2;const timed=v&&v.synced&&v.synced.length;lyL=timed?gapify(v.synced):[];
+    lyIn.innerHTML=timed?lyL.map(l=>'<p>'+(l.gap?'• • •':adlib(l.txt))+'</p>').join(''):v&&v.plain?v.plain.split(/\n/).filter(x=>x.trim()).slice(0,12).map(x=>'<p>'+esc(x)+'</p>').join(''):'';
+    lyIn.style.transform='';ly.classList.toggle('plain',!timed)}
+  const has=!!lyIn.firstChild;let h=0;if(B.classList.contains('nxLyHas')!==has)B.classList.toggle('nxLyHas',has);
+  if(has){const top=$('#card').getBoundingClientRect().bottom+16,bar=$('#bar').getBoundingClientRect().top-14,q=$('#queue'),full=bar-top;
+    B.classList.remove('nxLyOnly');const qr=q.getBoundingClientRect(),room=qr.height?qr.top-14-top:full;
+    /* no room for both: lyrics win, the queue has its own button */
+    h=room>=112?room:full;B.classList.toggle('nxLyOnly',room<112&&full>=96);if(h<96)h=0;h=Math.min(h,250)}else B.classList.remove('nxLyOnly');
+  if(ly.classList.contains('on')!==!!h)ly.classList.toggle('on',!!h);if(!h)return;if(ly.style.height!==Math.round(h)+'px'){ly.style.height=Math.round(h)+'px';lyI=-2}
+  if(!lyL.length)return;const ct=audio.currentTime+(lyrOffs[t.id]||0)+.15;let i=-1;for(let k=0;k<lyL.length;k++){if(lyL[k].t<=ct)i=k;else break}
+  if(i===lyI)return;lyI=i;[...lyIn.children].forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('past',k<i)});
+  const p=lyIn.children[Math.max(0,i)],box=lyIn.parentNode.clientHeight;lyIn.style.transform='translateY('+Math.round(box*.36-p.offsetTop-p.offsetHeight/2)+'px)'}
+setInterval(()=>{try{lyTick()}catch(e){}},200);
 
 /* ---- on, off, and who may ---- */
 let on=false,busy=false;const KEY='newUi';
