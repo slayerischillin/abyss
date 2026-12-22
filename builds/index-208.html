@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="207">
+<meta name="abyss-version" content="208">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -268,6 +268,7 @@ body.perf #cGlow,body.perf #cSpot{display:none}
 #drop{position:fixed;inset:14px;z-index:60;border-radius:28px;border:2px dashed color-mix(in srgb,var(--glow) 80%,#fff);background:rgba(8,6,12,.72);backdrop-filter:blur(10px);display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;animation:dash 1s linear infinite}
 #drop.show{opacity:1;visibility:visible}
 #drop div{display:grid;justify-items:center;gap:10px;font:600 30px "Barlow Condensed",sans-serif;animation:bob 2s ease-in-out infinite}
+#drop:not(.show),#drop:not(.show) div{animation:none}
 #drop .ic{width:60px;height:60px;color:var(--glow);filter:drop-shadow(0 0 20px var(--glow))}
 #drop small{font:400 15px Barlow,sans-serif;color:var(--mute)}
 @keyframes dash{50%{border-color:rgba(255,255,255,.3)}}
@@ -1457,6 +1458,8 @@ body.perf #clock{filter:none!important}
 #lyr.full>.lbg{position:absolute!important;inset:-25%!important;z-index:0!important;display:block!important;opacity:1!important;background:var(--art) center/cover no-repeat,#120c1c!important}
 #lyr.full>.lbg::after{background:linear-gradient(180deg,rgba(8,5,12,.25),rgba(8,5,12,.45) 50%,rgba(8,5,12,.7))!important}
 :is(#lyrTab,#frsTab){isolation:isolate}:is(#lyrTab,#frsTab)::before{content:"";position:absolute;inset:-60px;z-index:-1;background:var(--ltCov,none) center/cover no-repeat;filter:blur(60px) saturate(1.4) brightness(.55);transform:scale(1.1);opacity:.9;transition:background-image .6s}:is(#lyrTab,#frsTab)::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,4,12,.35),rgba(6,4,12,.75))}#lyr.full{transform:none!important;translate:none!important;rotate:none!important}
+/* behind another window: hold the endless decorative motion still */
+body.away :is(#stage,#card h2,.qi,#wash,#nxAura,.lbg,.lnow img,.bd,.hmHello,#nxHead h1,#plName,.bgA,#sentinel i){animation-play-state:paused!important}
 /* Freestyles section: shares the Lyric Library surface, own cards */
 .frsBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
 .frsBar>button,.frsBar>select,.frsChips button,.frsVers button{border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:600 13.5px/1 Barlow,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
@@ -2149,7 +2152,12 @@ function sample(t){if(live){an.getByteFrequencyData(fd);for(let i=0;i<N;i++){con
 function burst(p){const n=4+Math.floor(p*6);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=2+Math.random()*5*(1+p);sparks.push({a,d:158*DPR,v,l:1})}}
 let dlgOpen=false;setInterval(()=>dlgOpen=!!document.querySelector('dialog[open]'),250);
 const LITE=matchMedia('(max-width:700px)').matches||/iPhone|iPad|Android/i.test(navigator.userAgent);let lastF=0,lmx=null,lmy=null;
-function frame(ms){requestAnimationFrame(frame);if(cfg.perf||dlgOpen||document.hidden||document.body.classList.contains('mvOn'))return;if(LITE){if(ms-lastF<33)return;lastF=ms}const t=ms/1000;sample(t);
+/* the desktop app never reports itself hidden, so ease off here: 24 frames a second while another window is in front, none while minimized (Windows parks the window at -32000) */
+let away=!document.hasFocus();const setAway=v=>{away=v;document.body.classList.toggle('away',v)};setAway(away);addEventListener('blur',()=>setAway(!document.hasFocus()));addEventListener('focus',()=>setAway(false));
+const asleep=()=>document.hidden||(away&&screenX<=-30000);
+/* every layer redraws on the same tick, so the window is only put together once per step */
+let dueMs=0,dueOk=false;const due=ms=>{if(ms!==dueMs){dueOk=Math.floor(ms/42)!==Math.floor(dueMs/42);dueMs=ms}return dueOk};
+function frame(ms){requestAnimationFrame(frame);if(cfg.perf||dlgOpen||asleep()||document.body.classList.contains('mvOn'))return;if(away){if(!due(ms))return}else if(LITE){if(ms-lastF<33)return;lastF=ms}const t=ms/1000;sample(t);
   let bass=0;for(let i=0;i<6;i++)bass+=bins[i];bass/=6;avg+=(bass-avg)*.04;lvl+=(bass-lvl)*.3;
   if(!audio.paused&&bass>avg*1.22&&bass>.28&&t-beatT>.2){beatT=t;burst(bass);const pb=$('#pp');pb.classList.remove('beat');void pb.offsetWidth;pb.classList.add('beat')}
   let dh=((hue-hueNow+540)%360)-180;hueNow=(hueNow+dh*.05+360)%360;const hr=Math.round(hueNow);if(hr!==lastHue&&Math.abs(hr-lastHue)>=(LITE?3:2)){lastHue=hr;document.documentElement.style.setProperty('--glow','hsl('+hr+' 85% 62%)')}
@@ -3775,8 +3783,8 @@ function dust(x,R,h,L,isFront,t){const cx=W/2,cy=H/2,tilt=-.2,flat=.22;x.save();
   x.restore()}
 const IOS=(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios')||/iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(IOS){back.remove();front.remove();return}
-function draw(ms){requestAnimationFrame(draw);const off=document.hidden||cfg.perf||cfg.planet===false;back.style.display=front.style.display=off?'none':'';if(off)return;
-  if(ms-last<(LITE?40:16))return;const dt=Math.min(.1,(ms-last)/1000||.016);last=ms;const t=ms/1000;place();
+function draw(ms){requestAnimationFrame(draw);const off=asleep()||cfg.perf||cfg.planet===false;back.style.display=front.style.display=off?'none':'';if(off)return;
+  if(away?!due(ms):ms-last<(LITE?40:16))return;const dt=Math.min(.1,(ms-last)/1000||.016);last=ms;const t=ms/1000;place();
   const L=Math.min(1.3,(typeof lvl==='number'?lvl:0)*1.5),h0=typeof hueNow==='number'?Math.round(hueNow):200;
   const tg=window.bhPalTarget||[{h:h0,s:85,l:62},{h:h0+20,s:85,l:60},{h:h0-15,s:80,l:58}];if(!window.bhPal)window.bhPal=tg.map(c=>({...c}));
   bhPal.forEach((c,i)=>{const t2=tg[i]||tg[0];let dh=((t2.h-c.h+540)%360)-180;c.h=(c.h+dh*Math.min(1,dt*2.5)+360)%360;c.s+=(t2.s-c.s)*Math.min(1,dt*2.5);c.l+=(t2.l-c.l)*Math.min(1,dt*2.5)});
@@ -6249,7 +6257,7 @@ document.addEventListener('click',e=>{if(on&&B.classList.contains('ph')&&e.targe
 /* the music itself: a soft wave of the song's spectrum rising behind the page. It only draws while the new UI is showing. */
 const wave=document.createElement('canvas');wave.id='nxWave';wave.setAttribute('aria-hidden','true');B.insertBefore(wave,$('#stage'));const aura=document.createElement('div');aura.id='nxAura';$('#wash').after(aura);
 let wOn=false,wLast=0;const wx=wave.getContext('2d'),wv=new Float32Array(28);
-function waveLoop(ms){if(!on){wOn=false;return}requestAnimationFrame(waveLoop);if(cfg.perf||reduce||document.hidden||ms-wLast<33)return;wLast=ms;
+function waveLoop(ms){if(!on){wOn=false;return}requestAnimationFrame(waveLoop);if(cfg.perf||reduce||asleep()||(away?!due(ms):ms-wLast<33))return;wLast=ms;
   const w=wave.width=Math.max(1,innerWidth>>1),h=wave.height=105,n=wv.length,live=!audio.paused&&!B.classList.contains('mvOn');
   for(let i=0;i<n;i++){const b=live?(+bins[Math.floor(i/n*Math.min(bins.length,n*1.5))]||0):0,idle=.07+.05*Math.sin(ms/1100+i*.55);wv[i]+=(Math.max(idle,Math.min(1,b))-wv[i])*.22}
   for(let k=0;k<2;k++){const gr=wx.createLinearGradient(0,0,0,h);gr.addColorStop(0,'hsla('+((hueNow+k*38)%360)+',90%,65%,'+(k?.3:.46)+')');gr.addColorStop(1,'hsla('+hueNow+',90%,50%,0)');wx.fillStyle=gr;wx.beginPath();wx.moveTo(0,h);
