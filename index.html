@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="202">
+<meta name="abyss-version" content="203">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5531,7 +5531,7 @@ async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=nul
       body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
     if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
   items.ytm=true;return items}
-const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason']);
+const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason','lookatme']);
 /* banned artists, unless the song is with one of the GOOD artists. Add names to either list to change it. */
 const BANNED=[/jelly\s*roll/i,/tyler,?\s*the\s*creator/i,/malcolm\s*todd/i,/lil\s*peep/i,/kats\s*eye/i,/\bbts\b/i,/\bche\b/i];
 const GOOD=/juice\s*wrld|lil\s*uzi|kodak\s*black/i;
@@ -5583,7 +5583,7 @@ const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments
     const put=(k,a)=>{if(extQ!==q)return;got[k]=a||[];paintYt()};
     extFind('sp',q).then(a=>put('sp',a));extFind('sc',q).then(a=>put('sc',a));
     /* YouTube Music is admins-only for now */const yA=window.abyssSeAdmin&&abyssSeAdmin.isAdmin();Promise.all([yA?ytFind(q):[],yA&&/x{3}|freddy|ghetto|bad\s*vibes|ex\s*b/i.test(q)?ytFind(q,'mv').catch(()=>[]):[]]).then(([items,vids])=>{const a=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));
-      put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
+      put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!/look\s*at\s*me/i.test(x.title)/* the song search has the official one; videos are only fan edits */&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
 })();
 
 /* ================= v178: YouTube Music songs play in the main player =================
