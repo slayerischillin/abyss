@@ -1,6 +1,14 @@
 {
  "versions": [
   {
+   "version": 207,
+   "title": "Patch Note #69",
+   "date": "Dec 22, 2026",
+   "changes": [
+    "Bug Fixes"
+   ]
+  },
+  {
    "version": 206,
    "title": "Patch Note #68",
    "date": "Dec 22, 2026",

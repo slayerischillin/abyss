@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="206">
+<meta name="abyss-version" content="207">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1681,13 +1681,27 @@ async function nfetch(uu,o){const H=Capacitor.Plugins.CapacitorHttp,hd={},oh=o&&
   let data=o&&o.body;if(typeof data==='string'){try{data=JSON.parse(data)}catch(x){}}
   const nr=await H.request({url:uu,method:((o&&o.method)||'GET').toUpperCase(),headers:hd,data,responseType:'text'}),st=nr.status||200,nul=st===204||st===205||st===304;
   return new Response(nul?null:(typeof nr.data==='string'?nr.data:JSON.stringify(nr.data??'')),{status:st,headers:nr.headers||{}})}
-const sfetch=(u,o)=>{if(window.Capacitor){{const uu=u instanceof URL?u.href:u,H=Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+/* some phone networks block the song site: when it can't be reached, songs come through the Abyss server for the next half hour */
+const SONGS='https://juicewrldapi.com/juicewrld/',DETOUR='https://slayer.taileb0605.ts.net/functions/v1/songs/';
+let detourTill=+(localStorage.getItem('detourTill')||0);
+const setDetour=on=>{detourTill=on?Date.now()+18e5:0;try{localStorage.setItem('detourTill',detourTill)}catch(e){}},detourOn=()=>detourTill>Date.now(),isSong=u=>String(u).startsWith(SONGS);
+const songUrl=u=>isSong(u)&&detourOn()?DETOUR+String(u).slice(SONGS.length):u;
+async function sfetch(u,o){const url=u instanceof Request?u.url:String(u);if(!isSong(url))return sfetch.direct(u,o);
+  const viaServer=()=>sfetch.direct(DETOUR+url.slice(SONGS.length),{signal:o&&o.signal});let t,err;
+  if(detourOn()){try{const r=await viaServer();if(r.status<500)return r}catch(e){if(o&&o.signal&&o.signal.aborted)throw e}setDetour(false)}
+  try{const r=await Promise.race([sfetch.direct(u,o),new Promise((_,no)=>t=setTimeout(()=>no(new Error('no answer')),6000))]);
+    if(r.status<500&&![403,451].includes(r.status)&&!/text\/html/.test(r.headers.get('content-type')||''))return r;err=new Error('HTTP '+r.status)}
+  catch(e){if(o&&o.signal&&o.signal.aborted)throw e;err=e}finally{clearTimeout(t)}
+  let r;try{r=await viaServer()}catch(e){throw err}if(!r.ok)throw err;setDetour(true);return r}
+sfetch.direct=(u,o)=>{if(window.Capacitor){{const uu=u instanceof URL?u.href:u,H=Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
     if(H&&H.request&&NATIVE_HTTP(uu)&&(!o||o.body==null||typeof o.body==='string'))return nfetch(uu,o).catch(()=>sfetch.web(uu,o))}
   return sfetch.web(u,o)}return _origFetch(u,o)};
 sfetch.web=(u,o)=>{{if(!_cleanFetch){try{const f=document.createElement('iframe');f.style.display='none';f.src='about:blank';(document.body||document.documentElement).appendChild(f);const w=f.contentWindow;if(w&&w.fetch&&w.fetch!==window.fetch)_cleanFetch=w.fetch.bind(w)}catch(e){}if(!_cleanFetch)_cleanFetch=_origFetch}
   const uu=u instanceof URL?u.href:u;let p;try{p=_cleanFetch(uu,o)}catch(e){p=Promise.reject(e)}
   return p.catch(async e=>{if(/call stack/i.test(e&&e.message||'')||e instanceof RangeError){const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;if(H&&H.request&&typeof uu==='string'&&/^https?:/.test(uu)){const m=((o&&o.method)||'GET').toUpperCase(),hd=Object.assign({},o&&o.headers||{});let data=o&&o.body;if(typeof data==='string'){try{data=JSON.parse(data)}catch(x){}}const nr=await H.request({url:uu,method:m,headers:hd,data}),st=nr.status||200,nul=st===204||st===205||st===304;return new Response(nul?null:(typeof nr.data==='string'?nr.data:JSON.stringify(nr.data??'')),{status:st,headers:nr.headers||{}})}return _origFetch(uu,o)}throw e})}};
-if(window.Capacitor)window.fetch=sfetch;
+window.fetch=sfetch;
+/* blocked songs used to count as a broken phone player and switch it off for good: give it another chance once */
+if(!localStorage.getItem('detourFix')){try{localStorage.removeItem('nativeBad2');localStorage.setItem('detourFix','1')}catch(e){}}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let cfg=Object.assign({base:'https://juicewrldapi.com/juicewrld',token:'',skey:'',names:'orig',auto:true},store.get('cfg',{}));
 if(cfg.v!==2){cfg.names='orig';cfg.v=2}
@@ -1705,8 +1719,8 @@ class NativeAudio extends EventTarget{
     P.addListener('player',e=>this._on(e||{}));}
   _isLocal(u){return/^(blob|data|file):/.test(u||'')}
   get _localMode(){return this._fb||this._isLocal(this._src)}
-  _fallback(why){if(this._fb)return;this._fb=true;console.warn('native player failed, using built-in audio',why);try{const n=+(localStorage.getItem('nativeBad2')||0)+1;localStorage.setItem('nativeBad2',n);localStorage.setItem('nativeWhy',String(why&&why.message||why))}catch(e){}try{toast('Phone player didn\'t start ('+String(why&&why.message||why).slice(0,60)+'). Playing in the app instead.')}catch(e){}try{this.P.pause().catch(()=>{})}catch(e){}
-    const a=this._elx(),u=this._src;a.volume=this._muted?0:this._vol;a.playbackRate=this._rate;a.src=u;if(!this._paused)a.play().catch(()=>{});this._fire('loadstart')}
+  _fallback(why){if(this._fb)return;if(isSong(this._src)&&!detourOn()){setDetour(true);this._gotState=this._started=false;this.P.load(Object.assign({url:songUrl(this._src),autoplay:false},this._meta())).then(()=>{if(!this._paused)this.play()}).catch(e=>this._fallback(e));return}this._fb=true;console.warn('native player failed, using built-in audio',why);try{const n=+(localStorage.getItem('nativeBad2')||0)+1;localStorage.setItem('nativeBad2',n);localStorage.setItem('nativeWhy',String(why&&why.message||why))}catch(e){}try{toast('Phone player didn\'t start ('+String(why&&why.message||why).slice(0,60)+'). Playing in the app instead.')}catch(e){}try{this.P.pause().catch(()=>{})}catch(e){}
+    const a=this._elx(),u=this._src;a.volume=this._muted?0:this._vol;a.playbackRate=this._rate;a.src=songUrl(u);if(!this._paused)a.play().catch(()=>{});this._fire('loadstart')}
   _fire(n){const ev=new Event(n);this.dispatchEvent(ev);const h=this._h[n];if(h)try{h.call(this,ev)}catch(e){console.error(e)}}
   _meta(){try{const t=typeof cur==='function'&&cur();if(!t)return{};const c=shownCover(t);return{title:titleOf(t),artist:artistOf(t),sub:subOf(t),album:isSC(t)?'SoundCloud era':subOf(t),art:/^https:/.test(c)?c:''}}catch{return{}}}
   _elx(){if(!this._el){const a=this._el=new Audio();a.preload='metadata';
@@ -1718,7 +1732,7 @@ class NativeAudio extends EventTarget{
     if(this._el){this._el.pause()}
     if(u===this._native)return;        /* the phone already moved on to this song by itself */
     this._native=u;this._dur=NaN;this._pos=0;this._posAt=performance.now();this._paused=true;
-    this._gotState=false;this._started=false;this.P.load(Object.assign({url:u,autoplay:false},this._meta())).catch(e=>this._fallback(e));this._fire('loadstart')}
+    this._gotState=false;this._started=false;this.P.load(Object.assign({url:songUrl(u),autoplay:false},this._meta())).catch(e=>this._fallback(e));this._fire('loadstart')}
   play(){if(this._localMode)return this._elx().play();
     if(!this._unl&&Capacitor.getPlatform()==='ios'){this._unl=true;try{const a=this._elx();if(!a.src){a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';a.play().then(()=>{if(!this._fb)a.pause()}).catch(()=>{})}}catch(e){}}
     this._ended=false;if(this._paused){this._paused=false;this._posAt=performance.now();this._fire('play')}
@@ -1745,7 +1759,7 @@ class NativeAudio extends EventTarget{
   canPlayType(){return'probably'}
   setNext(t){if(this._localMode||!t||!t.src||this._isLocal(t.src)||/^(ytm|sp|scm):/.test(t.src)){this.P.setNext({url:''}).catch(()=>{});return}
     let m={};try{const c=shownCover(t);m={title:titleOf(t),artist:artistOf(t),album:isSC(t)?'SoundCloud era':subOf(t),art:/^https:/.test(c)?c:''}}catch{}
-    this.P.setNext(Object.assign({url:t.src},m)).catch(()=>{})}
+    this.P.setNext(Object.assign({url:songUrl(t.src)},m)).catch(()=>{})}
   updateInfo(){if(!this._localMode&&this._native)this.P.updateInfo(this._meta()).catch(()=>{})}
   _on(e){if(this._localMode&&e.type!=='action')return;
     switch(e.type){
@@ -1755,7 +1769,7 @@ class NativeAudio extends EventTarget{
         if(e.playing&&!this._was)this._fire('playing');this._was=!!e.playing;this._fire('timeupdate');break}
       case'seeked':this._fire('seeked');break;
       case'ended':this._ended=true;this._paused=true;this._fire('pause');this._fire('ended');break;
-      case'advanced':this._started=true;this._native=this._src=e.url||'';this._dur=NaN;this._pos=0;this._posAt=performance.now();this._fire('ended');break;
+      case'advanced':this._started=true;this._native=this._src=String(e.url||'').replace(DETOUR,SONGS);this._dur=NaN;this._pos=0;this._posAt=performance.now();this._fire('ended');break;
       case'cmdDone':try{window.abyssCmdDone&&abyssCmdDone(e.id)}catch(x){}break;
       case'action':if(e.action==='next')step(1);else if(e.action==='prev')$('#prev').click();else if(e.action==='like'){const t=cur();if(t)toggleLike(t)}else if(e.action==='shuffle')$('#shuf').click();break;
       case'error':if(!this._started&&!this._paused){this._fallback(e.message||'error');break}this.error={message:e.message};this._fire('error');break}}
@@ -1764,6 +1778,9 @@ class NativeAudio extends EventTarget{
   Object.defineProperty(NativeAudio.prototype,'on'+n,{get(){return this._h[n]||null},set(f){this._h[n]=f}}));
 const NATIVE_PLAYER=(+(localStorage.getItem('nativeBad2')||0)<3)&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AbyssPlayer&&Capacitor.getPlatform&&/^(android|ios)$/.test(Capacitor.getPlatform())?Capacitor.Plugins.AbyssPlayer:null;
 const audio=NATIVE_PLAYER?new NativeAudio(NATIVE_PLAYER):new Audio();audio.preload='metadata';audio.volume=.8;if(!NATIVE_PLAYER)audio.crossOrigin='anonymous';
+/* a song that won't load gets one try through the Abyss server before it is skipped */
+function trySongDetour(){const t=cur();if(!t||!isSong(t.src))return false;if(detourOn()){setDetour(false);return false}
+  setDetour(true);const at=audio.currentTime;if(NATIVE_PLAYER)audio._src=audio._native='';audio.src=t.src;if(at>1)audio.addEventListener('loadedmetadata',()=>{audio.currentTime=at},{once:true});audio.play().catch(()=>{});return true}
 const coverEl=$('#cover');
 
 /* ---- API adapter ---- */
@@ -1900,7 +1917,7 @@ const ico=n=>'<svg class="ic"><use href="#i-'+n+'"/></svg>';
 audio.onplay=()=>$('#pp').innerHTML=ico('pause');audio.onpause=()=>$('#pp').innerHTML=ico('play');
 const fmt=x=>isFinite(x)?Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0'):'0:00';
 audio.ontimeupdate=()=>{if(audio.duration){const v=audio.currentTime/audio.duration*1000;$('#seek').value=v;$('#seek').style.setProperty('--p',v/10+'%');$('#tc').textContent=fmt(audio.currentTime);$('#td').textContent=fmt(audio.duration)}};
-audio.onerror=()=>{if(audio.crossOrigin&&!ac&&cur()){audio.crossOrigin=null;audio.src=cur().src;audio.play().catch(()=>{});return}{const t=cur();if(t)badSongs.add(t.id);clearTimeout(skipT);skipT=setTimeout(()=>playRandom(t?'Couldn\'t play '+titleOf(t)+'.':''),250)}};let skipT;
+audio.onerror=()=>{if(audio.crossOrigin&&!ac&&cur()){audio.crossOrigin=null;audio.src=cur().src;audio.play().catch(()=>{});return}if(trySongDetour())return;{const t=cur();if(t)badSongs.add(t.id);clearTimeout(skipT);skipT=setTimeout(()=>playRandom(t?'Couldn\'t play '+titleOf(t)+'.':''),250)}};let skipT;
 audio.onplaying=()=>{if(!ac&&audio.crossOrigin)wire();if(ac&&ac.state==='suspended')ac.resume()};
 $('#seek').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/1000*audio.duration};
 $('#vol').oninput=e=>{audio.volume=e.target.value/100;e.target.style.setProperty('--p',e.target.value+'%')};
@@ -3652,7 +3669,7 @@ window.abyssSeAdmin=seAdmin;
     if(audio.currentTime!==lastT){lastT=audio.currentTime;since=Date.now();pp.classList.remove('buf');return}
     const w=Date.now()-since;if(w>1200)pp.classList.add('buf');
     if(w>4000&&!told){told=true;toast('Still loading '+titleOf(t)+'...')}
-    if(w>6000){since=Date.now();
+    if(w>6000){since=Date.now();if(tries&&trySongDetour())return;
       if(tries<1){tries++;const at=audio.currentTime;audio.load();audio.addEventListener('loadedmetadata',()=>{try{if(at)audio.currentTime=at}catch(e){}},{once:true});audio.play().catch(()=>{})}
       else{tries=0;pp.classList.remove('buf');badSongs.add(t.id);playRandom('Couldn\'t load '+titleOf(t)+'.')}}},500)})();
 
@@ -5789,7 +5806,7 @@ const def=(n,o)=>Object.defineProperty(audio,n,Object.assign({configurable:true}
 def('src',{get(){return on?cur:B.src.get.call(audio)},set(u){u=String(u||'');
   if(/^(ytm|sp|scm):/.test(u)){if(on&&u===cur)return;if(!on){oPause();if(audio instanceof HTMLMediaElement){audio.removeAttribute('src');audio.load()}}
     on=true;cur=u;want=false;st={t:0,d:NaN,paused:true,ended:false};load(u);show.hidden=kind!=='ytm';fire('loadstart');return}
-  if(on){on=false;cur='';kill()}B.src.set.call(audio,u)}});
+  if(on){on=false;cur='';kill()}B.src.set.call(audio,NATIVE_PLAYER?u:songUrl(u))}});
 def('currentTime',{get(){return on?st.t:B.currentTime.get.call(audio)},set(v){if(!on)return B.currentTime.set.call(audio,v);st.t=Math.max(0,+v||0);st.ended=false;cmd('seek',st.t);fire('seeked');fire('timeupdate')}});
 def('paused',{get(){return on?st.paused:B.paused.get.call(audio)}});
 def('duration',{get(){return on?st.d:B.duration.get.call(audio)}});
