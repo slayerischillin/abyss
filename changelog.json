@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 199,
+   "title": "Patch Note #61",
+   "date": "Dec 21, 2026",
+   "changes": [
+    "YouTube Music works for admins as soon as Abyss opens, instead of sometimes staying off until you clicked away and back",
+    "The admin panel now says when the Abyss server can't be reached, instead of saying you're not an admin"
+   ]
+  },
+  {
    "version": 198,
    "title": "Patch Note #60",
    "date": "Dec 21, 2026",
