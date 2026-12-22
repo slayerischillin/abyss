@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="199">
+<meta name="abyss-version" content="200">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3575,7 +3575,7 @@ const _ld=load;load=async function(reset){if($('#view').value!=='sessions')retur
 var seNames={};try{seNames=JSON.parse(localStorage.getItem('seNames')||'{}')}catch(e){}
 const seAdmin=(()=>{let admin=false;
   async function loadNames(){if(!supaOn())return;try{const r=await fetch(SUPA.url+'/rest/v1/session_names?select=path,name',{headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key}});if(!r.ok)return;const m={};(await r.json()).forEach(x=>m[x.path]=x.name);seNames=m;localStorage.setItem('seNames',JSON.stringify(m));sessionEdits.rebuild&&sessionEdits.rebuild();if($('#view').value==='sessions'||$('#panel').classList.contains('open'))renderList()}catch(e){}}
-  async function check(){try{/* the saved token lasts an hour, so ask for a fresh one */const tk=window.__acct&&window.__acct()?await window.__token():null;if(!tk){if(!(window.__acct&&window.__acct()))admin=false;return}const r=await fetch(SUPA.url+'/rest/v1/rpc/is_abyss_admin',{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});if(r.status<500)admin=r.ok&&(await r.json())===true}catch(e){}}
+  async function check(){try{/* the saved token lasts an hour, so ask for a fresh one */const tk=window.__acct&&window.__acct()?await window.__token():null;if(!tk){if(!(window.__acct&&window.__acct()))admin=false;return}const r=await fetch(SUPA.url+'/rest/v1/rpc/is_abyss_admin',{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});if(r.status<500){admin=r.ok&&(await r.json())===true;dispatchEvent(new Event('abyss-admin'))}}catch(e){}}
   async function rename(t){if(!admin)return;const cur0=titleOf(t);const n=await ask('Rename this session edit for everyone',{value:cur0,ok:'Save'});if(n===null||n===undefined)return;const name=String(n).trim();
     const a=store.get('acct',null);const h={apikey:SUPA.key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'};
     try{let r;if(!name||name===t.raw.name){r=await fetch(SUPA.url+'/rest/v1/session_names?path=eq.'+encodeURIComponent(t.raw.path),{method:'DELETE',headers:h});delete seNames[t.raw.path]}
@@ -5851,6 +5851,222 @@ let key='';function paint(){if(!mini)return;const t=cur();
     const clean=x=>String(x||'').replace(/<[^>]*>/g,'').trim();if(k>=0)line=size==='tall'?[k,k+1].map(i=>lyr[i]&&clean(lyr[i].txt)).filter(Boolean).join('\n'):clean(lyr[k].txt)}
   showLine(line)}
 ['play','pause','timeupdate','loadstart','loadedmetadata'].forEach(n=>audio.addEventListener(n,paint));setInterval(paint,1000);
+})();
+</script>
+<script>
+/* ================= v200: the new UI (admins only, switched in Settings). Everything is scoped to body.nx, so the classic UI is untouched. ================= */
+(()=>{
+const B=document.body,st=document.createElement('style');st.textContent=`
+#nxSide,#nxHead,#nxTools{display:none}body:not(.nxd) .nxb{display:none!important}
+/* ---- shared look: flat, near-black, hairlines, the cover's colour only where something is active ---- */
+body.nx{--nx0:#08070b;--nx1:#0f0e13;--nx2:#17151c;--nx3:#211e28;--nxl:rgba(255,255,255,.08);--nxt:#f4f1f7;--nxm:#9d95a8;background:var(--nx0)!important;color:var(--nxt)}
+body.nx #cSpot,body.nx #cGlow,body.nx #grain{display:none!important}
+body.nx #wash{opacity:.2!important}
+body.nx .row{border-radius:8px!important;animation:none!important;background:none!important;box-shadow:none!important;border:0!important}
+body.nx .row:hover{background:rgba(255,255,255,.055)!important}
+body.nx .row.now{background:color-mix(in srgb,var(--glow) 16%,transparent)!important}
+body.nx .row.now b{color:color-mix(in srgb,var(--glow) 45%,#fff)}
+body.nx .row img{border-radius:5px!important}
+body.nx dialog,body.nx dialog.sheet,body.nx dialog.ap,body.nx #qk .qkBox,body.nx #admP .aw,body.nx .frCard,body.nx #sesPop,body.nx #ctx,body.nx .gmenu,body.nx #cnSheet .cnCard,body.nx #updPop,body.nx #upNext,body.nx #volHud,body.nx #nxTools{background:var(--nx1)!important;border:1px solid var(--nxl)!important;border-radius:14px!important;box-shadow:0 30px 80px -20px #000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.nx :is(#dSet,#dHelp,#dCov,#dStats,#dSpot,#dLyr,#dPl,#dAsk,#dNew,#admP .aw){background:var(--nx1)!important;border:1px solid var(--nxl)!important;box-shadow:0 30px 80px -20px #000!important}body.nx .shHead,body.nx .shFoot{background:var(--nx1)!important}
+body.nx dialog::backdrop{background:rgba(4,3,6,.72)!important}
+body.nx #dSet .sec,body.nx #dHelp .kg{background:none!important;border:0!important;border-top:1px solid var(--nxl)!important;border-radius:0!important;box-shadow:none!important;padding:20px 2px!important;margin:0!important}
+body.nx #dSet .sec:first-child{border-top:0!important}
+body.nx #dSet .fld,body.nx #dSet select,body.nx .fld,body.nx .gsel{background:var(--nx2)!important;border:1px solid var(--nxl)!important;border-radius:9px!important;box-shadow:none!important}
+body.nx .sBtn{border-radius:9px!important;box-shadow:none!important;background:var(--nx3)!important;border:0!important}
+body.nx .sBtn.main,body.nx #dSet .sBtn.main{background:#fff!important;color:#0b0a10!important;box-shadow:none!important}
+body.nx .glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.nx :is(button,input,select,a,[tabindex]):focus-visible{outline:2px solid color-mix(in srgb,var(--glow) 60%,#fff)!important;outline-offset:2px}
+body.nx .hmHello{font:600 44px/1 "Barlow Condensed",sans-serif!important;margin:6px 0 22px!important;padding:0!important}
+body.nx .wHome{border-radius:10px!important;box-shadow:none!important}body.nx .shf{margin-bottom:26px!important}body.nx .shf h5{font:600 19px/1.2 Barlow,sans-serif!important;margin:0 0 12px!important;letter-spacing:0!important;text-transform:none!important}
+body.nx .hmArt{border-radius:8px!important;box-shadow:none!important}
+body.nx #pp{background:#fff!important;color:#0b0a10!important;box-shadow:none!important}
+
+/* ---- PC ---- */
+body.nxd{--sb:236px;--np:348px;--bh:88px;--tp:0px;overflow:hidden}body.nxd.app{--tp:32px}
+body.nxd .dock,body.nxd #x,body.nxd #plBar,body.nxd .grab{display:none!important}
+body.nxd #nxSide{display:flex;position:fixed;left:0;top:0;bottom:var(--bh);width:var(--sb);padding:calc(var(--tp) + 20px) 12px 0;overflow-y:auto;scrollbar-width:none;flex-direction:column;gap:2px;background:var(--nx0);border-right:1px solid var(--nxl);z-index:8;box-sizing:border-box}
+#nxSide .bd{font:600 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.2em;padding:0 12px 20px}
+#nxSide h6{margin:20px 12px 6px;font:600 12.5px/1 Barlow,sans-serif;color:var(--nxm);display:flex;align-items:center;justify-content:space-between}
+#nxSide h6 button{width:26px;height:26px;margin:-7px -6px -7px 0;border-radius:6px;display:grid;place-items:center;color:var(--nxm)}#nxSide h6 button:hover{background:var(--nx3);color:#fff}#nxSide h6 .ic{width:15px;height:15px}#nxSide h6 span{display:flex;gap:8px}
+#nxSide .n{display:flex;align-items:center;gap:13px;width:100%;min-height:38px;padding:0 12px;border-radius:8px;font:500 14.5px/1.2 Barlow,sans-serif;color:var(--nxm);text-align:left;transition:background .15s,color .15s}
+#nxSide .n svg{width:19px;height:19px;flex:none}#nxSide .n:hover{color:#fff;background:rgba(255,255,255,.05)}
+#nxSide .n.on{color:#fff;background:var(--nx3)}#nxSide .n.on svg{color:color-mix(in srgb,var(--glow) 65%,#fff)}
+#nxSide .n span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nxSide .n small{font-size:12px;color:var(--nxm)}
+#nxSide .pl{flex:1;min-height:60px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--nx3) transparent}#nxSide .pl .n img{width:28px;height:28px;border-radius:5px;object-fit:cover;margin-left:-4px}#nxSide .pl p{margin:4px 12px;font-size:13px;line-height:1.45;color:var(--nxm)}
+#nxSide .n.hot,#nxSide .n.drop.hot{background:color-mix(in srgb,var(--glow) 35%,transparent)!important;color:#fff}body.songdrag #nxSide .pl .n{box-shadow:inset 0 0 0 1px var(--nxl)}
+#nxSide .ft{border-top:1px solid var(--nxl);margin:8px 0 0;padding:8px 0 12px;position:sticky;bottom:0;background:var(--nx0)}#nxSide>*{flex-shrink:0}#nxSide>.pl{flex-shrink:1}
+@media (max-height:760px){#nxSide .n{min-height:33px}#nxSide h6{margin-top:12px}#nxSide .bd{padding-bottom:12px}}#nxSide .dot{width:7px;height:7px;border-radius:50%;background:var(--glow)}
+body.nxd #nxTools.on{display:block;position:fixed;left:12px;bottom:calc(var(--bh) + 96px);width:252px;padding:6px;z-index:60}
+#nxTools button{display:flex;align-items:center;gap:12px;width:100%;min-height:38px;padding:0 10px;border-radius:8px;font:500 14px Barlow,sans-serif;text-align:left}#nxTools button:hover{background:var(--nx3)}#nxTools button.on{color:color-mix(in srgb,var(--glow) 55%,#fff)}#nxTools svg{width:18px;height:18px;flex:none}
+/* the library is the page */
+body.nxd #panel{display:flex!important;left:var(--sb)!important;right:var(--np)!important;top:0!important;bottom:var(--bh)!important;width:auto!important;height:auto!important;max-width:none!important;padding:calc(var(--tp) + 18px) 28px 0!important;gap:0!important;background:var(--nx0)!important;border:0!important;border-radius:0!important;box-shadow:none!important;animation:none!important;transform:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:5!important;box-sizing:border-box}
+body.nxd #panel::before,body.nxd #panel::after{display:none!important}
+body.nxd #panel>.line{max-width:560px;margin-bottom:18px!important;gap:8px}body.nxd #panel #q{height:42px!important;padding:0 16px!important;font-size:15px!important;color:#fff!important;border-radius:9px!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important}
+body.nxd #panel #q::placeholder{color:var(--nxm)!important;opacity:1}body.nxd #panel .ib{width:42px;height:42px;border-radius:9px!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important}
+body.nxd #filters{max-width:760px}
+body.nxd #res{gap:1px;padding:0 0 28px!important;margin-right:-20px;padding-right:20px!important;scrollbar-color:var(--nx3) transparent}
+body.nxd #res .row,body.nxd #plRes .row{padding:7px 12px 7px 8px!important;gap:14px!important;min-height:58px}
+body.nxd #res .row img,body.nxd #plRes .row img{width:44px!important;height:44px!important}
+body.nxd #res .row b,body.nxd #plRes .row b{font-size:15px!important;font-weight:500}body.nxd #res .row small,body.nxd #plRes .row small{font-size:13px!important}
+body.nxd #res .row .len{order:9;min-width:38px;text-align:right;font-size:13px!important;font-style:normal;display:block!important}
+body.nxd #res .row .acts span{width:32px!important;height:32px!important}
+body.nxd #mShelves{min-width:0;padding-bottom:8px}body.nxd .hmCard{width:158px!important}body.nxd .hmCard .hmArt{width:158px!important;height:158px!important}
+body.nxd #mShelves .sc{gap:16px!important;scrollbar-width:none}
+body.nxd #nxHead:not([hidden]){display:flex;align-items:flex-end;gap:10px;padding:6px 0 20px}#nxHead div{flex:1;min-width:0}#nxHead h1{margin:0;font:600 44px/1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nxHead small{display:block;margin-top:8px;color:var(--nxm);font-size:14px}
+#nxHead button{height:42px;padding:0 20px;border-radius:9px;font:600 14px Barlow,sans-serif;display:flex;align-items:center;gap:8px;background:var(--nx3)}#nxHead button.go{background:#fff;color:#0b0a10}#nxHead button[hidden]{display:none!important}#nxHead .ic{width:16px;height:16px}
+/* right column: the window into the abyss */
+body.nxd #stage{position:fixed!important;right:0!important;left:auto!important;top:0!important;bottom:var(--bh)!important;width:var(--np)!important;height:auto!important;padding:calc(var(--tp) + 18px) 20px 16px!important;box-sizing:border-box;display:flex!important;flex-direction:column;align-items:center;gap:0!important;transform:none!important;animation:none!important;border-left:1px solid var(--nxl);z-index:2}
+body.nxd #date{align-self:flex-start;font:500 13px Barlow,sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--nxm)!important;margin:0!important}
+body.nxd #clock{align-self:flex-start;font:600 34px/1.1 "Barlow Condensed",sans-serif!important;letter-spacing:.01em!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;-webkit-text-stroke:0!important;filter:none!important;margin:0!important;transform:none!important;text-shadow:none!important}
+body.nxd #card{width:100%!important;margin:clamp(24px,8vh,86px) 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important}body.nxd #card::after,body.nxd #card::before{display:none!important}
+body.nxd #coverWrap{width:min(208px,24vh)!important;margin:0 auto!important;transform:none!important}
+body.nxd #card h2{margin-top:clamp(26px,5vh,48px)!important;font-size:27px!important;transform:none!important;white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.nxd #card p,body.nxd .arrows{transform:none!important}body.nxd #card .arrows{margin-top:14px!important;justify-content:center;flex-wrap:wrap}
+body.nxd #card .arrows button{width:34px!important;height:34px!important;border-radius:8px!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important}
+body.nxd #queue{display:grid!important;left:auto!important;right:20px!important;top:auto!important;bottom:calc(var(--bh) + 14px)!important;width:calc(var(--np) - 40px)!important;transform:none!important;perspective:none!important;gap:2px!important;z-index:3!important}
+body.nxd #queue>*{transform:none!important;opacity:1!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:8px!important;padding:6px 8px!important;margin:0!important;animation:none!important;width:auto!important}
+body.nxd #queue>*:not(button){font:600 12.5px Barlow,sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--nxm)!important}body.nxd #queue>button:hover{background:rgba(255,255,255,.07)!important}body.nxd #queue>:nth-child(n+4){display:none!important}
+@media (max-height:760px){body.nxd #queue{display:none!important}}
+body.nxd #acctBtn{top:calc(var(--tp) + 18px)!important;right:20px!important;z-index:4!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important}
+/* music videos play in the right column, behind the cover */
+body.nxd #mvBg{left:auto!important;width:var(--np)!important;bottom:var(--bh)!important}body.nxd #mvBg iframe{width:177.78vh!important;height:100vh!important}
+/* lyrics, queue, song details and friends open over the right column */
+body.nxd #lyr:not(.full),body.nxd #qWin,body.nxd #fp{position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:var(--bh)!important;width:var(--np)!important;height:auto!important;max-height:none!important;border:0!important;border-left:1px solid var(--nxl)!important;border-radius:0!important;box-shadow:none!important;transform:none!important;background:var(--nx1)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding-top:var(--tp)!important;box-sizing:border-box;z-index:7!important}
+body.nxd #lyr:not(.full)::before{display:none!important}body.nxd #lyr:not(.full) .lbg{opacity:.45!important}body.nxd #lyr:not(.full) .lnow img{transform:none!important;box-shadow:none!important;width:100%!important;border-radius:8px!important}
+body.nxd #lyr:not(.full) .lnow{display:grid!important;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-content:center;text-align:left;padding:8px 20px 14px!important}body.nxd #lyr:not(.full) .lnow img{width:64px!important;height:64px!important;margin:0!important;grid-row:1/4;border-radius:6px!important}
+body.nxd #qWin{padding:calc(var(--tp) + 14px) 14px 0!important}body.nxd #fp{padding:calc(var(--tp) + 4px) 18px 20px!important}
+body.nxd #frPanel .frCard{left:auto!important;right:0!important;top:0!important;bottom:var(--bh)!important;height:auto!important;max-height:none!important;width:var(--np)!important;border-radius:0!important;border-width:0 0 0 1px!important;padding-top:calc(var(--tp) + 12px)!important;box-shadow:none!important}
+body.nxd #frPanel .frBg{display:none!important}body.nxd.lyrTabOpen :is(#stage,#card,#date,#clock,#queue,#acctBtn){opacity:1!important;visibility:visible!important;filter:none!important}
+body.nx .chip{background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important;border-radius:8px!important}
+body.nx #res .row .sesPlay,body.nx .sesPlay{background:var(--nx3)!important;border:0!important;box-shadow:none!important;border-radius:7px!important}
+body.nxd #res>*,body.nxd #res .row{width:100%!important;box-sizing:border-box}
+/* playlists, lyric search and discover are pages */
+body.nxd #plWin{left:var(--sb)!important;right:var(--np)!important;top:0!important;bottom:var(--bh)!important;width:auto!important;height:auto!important;padding:calc(var(--tp) + 24px) 28px 0!important;gap:18px!important;background:var(--nx0)!important;border:0!important;border-radius:0!important;box-shadow:none!important;animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:6!important;box-sizing:border-box}
+body.nxd #plWin .pwh{display:none!important}body.nxd #plWin #plHead{padding:0!important;gap:24px!important;align-items:flex-end;background:none!important;border:0!important;box-shadow:none!important}
+body.nxd #plWin .mosaic{width:168px!important;height:168px!important;border-radius:10px!important}body.nxd #plWin #plHead h4{font:600 50px/1 "Barlow Condensed",sans-serif!important;margin:0 0 8px!important;white-space:normal!important}
+body.nxd #plWin #plHead small{font-size:14px!important;color:var(--nxm)}body.nxd #plWin #plHead .pa{margin-top:18px!important;gap:8px!important}body.nxd #plWin #plHead .pa button{width:42px!important;height:42px!important;border-radius:9px!important;background:var(--nx3)!important;border:0!important;box-shadow:none!important}
+body.nxd #plWin #plHead .pa .go{width:auto!important;padding:0 20px!important;background:#fff!important;color:#0b0a10!important;gap:8px}body.nxd #plWin #plHead .pa .ic{width:17px!important;height:17px!important}
+body.nxd #plRes{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--nx3) transparent;padding-bottom:20px}body.nxd #plWin:not(.virt) #plDrop{display:none!important}
+body.nxd #lyrTab{left:var(--sb)!important;right:var(--np)!important;top:0!important;bottom:var(--bh)!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--nx0)!important;padding-top:calc(var(--tp) + 18px)!important;box-sizing:border-box}body.nxd #lyrTab::before{opacity:.25!important}
+body.nxd #dsc,body.nxd #xLib{left:var(--sb)!important;right:var(--np)!important;top:0!important;bottom:var(--bh)!important;background:var(--nx0)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:6!important}
+body.nxd :is(#dsc,#xLib) .dw{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding-top:calc(var(--tp) + 6px)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* the player runs along the bottom */
+body.nxd #bar{left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;height:var(--bh)!important;transform:none!important;border-radius:0!important;border:0!important;border-top:1px solid var(--nxl)!important;background:var(--nx1)!important;box-shadow:none!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(300px,600px) minmax(0,1fr)!important;gap:24px!important;padding:0 20px!important;box-sizing:border-box;z-index:9!important}
+body.nxd #bar::before,body.nxd #bar::after{display:none!important}body.nxd #bar .bl{max-width:none!important;width:auto!important;min-width:0}body.nxd #bar #meta{flex:0 1 auto!important;max-width:220px;cursor:pointer}
+body.nxd #bar #barCov{width:56px!important;height:56px!important;border-radius:6px!important}body.nxd #bar .br{display:flex!important;justify-content:flex-end;align-items:center;gap:6px}
+body.nxd .nxb{display:grid;width:38px;height:38px;place-items:center;border-radius:8px;color:var(--nxm);flex:none}.nxb svg{width:19px;height:19px}.nxb:hover{color:#fff;background:var(--nx3)}.nxb.on{color:color-mix(in srgb,var(--glow) 55%,#fff)}
+body.nxd #upNext{right:20px!important;bottom:calc(var(--bh) + 16px)!important}body.nxd #cnStrip,body.nxd #jamBar{bottom:calc(var(--bh) + 14px)!important}
+@media (max-width:1180px){body.nxd{--sb:200px;--np:300px}body.nxd .hmCard,body.nxd .hmCard .hmArt{width:138px!important}body.nxd .hmCard .hmArt{height:138px!important}body.nxd #bar .vol{display:none!important}}
+/* narrow window: the right column steps aside, its pages still slide over */
+@media (max-width:980px){body.nxd #stage,body.nxd #queue{display:none!important}body.nxd :is(#panel,#plWin,#lyrTab,#dsc,#xLib){right:0!important}body.nxd #panel>.line{margin-right:56px!important}body.nxd #lyr:not(.full),body.nxd #qWin,body.nxd #fp{width:340px!important}body.nxd #bar{grid-template-columns:minmax(0,1fr) minmax(220px,1.3fr) auto!important}}
+@media (max-width:760px){body.nxd{--sb:64px}#nxSide .bd,#nxSide h6,#nxSide .n span,#nxSide .n small,#nxSide .dot{display:none}#nxSide .n{justify-content:center;padding:0}#nxSide .pl .n img{margin:0}body.nxd :is(#panel,#plWin){padding-left:16px!important;padding-right:16px!important}body.nxd #plWin .mosaic{width:96px!important;height:96px!important}body.nxd #bar #addPl,body.nxd #bar #spd{display:none!important}}
+
+/* ---- phone: Home is your music, the player is one flat strip above the tabs ---- */
+body.nxp #stage,body.nxp #fx{display:none!important}
+body.nxp.ph #panel,body.nxp.ph #panel:not(.open){display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;background:var(--nx0)!important;bottom:calc(var(--tabH) + var(--barH))!important;padding-left:16px!important;padding-right:16px!important}
+body.nxp :is(#lyr:not(.full),#qWin,#plWin){background:var(--nx0)!important;bottom:calc(var(--tabH) + var(--barH))!important;z-index:501!important}
+body.nxp:has(#tabs [data-t=home].on) #panel>.line,body.nxp:has(#tabs [data-t=home].on) #plBar{display:none!important}
+body.nxp .hmHello{font-size:38px!important;padding-right:56px!important}body.nxp #acctBtn{z-index:499!important}body.nxp:has(#tabs [data-t=home].on) #acctBtn{z-index:505!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;box-shadow:none!important}
+body.nxp #panel #q{height:46px!important;border-radius:9px!important;background:var(--nx2)!important;border:1px solid var(--nxl)!important;color:#fff!important}
+body.nxp #res{grid-template-columns:minmax(0,1fr)!important}body.nxp:has(#qWin.open,#plWin.open,#lyr.open) #acctBtn{display:none!important}
+body.nxp #res .row{min-height:58px;padding:6px 4px!important}body.nxp #res .row img{width:46px!important;height:46px!important}body.nxp #res .row b{font-size:15.5px!important;font-weight:500}body.nxp #res .row small{font-size:13px!important}
+body.nxp #nxHead:not([hidden]){display:flex;align-items:flex-end;gap:8px;padding:4px 0 14px}body.nxp #nxHead h1{font-size:34px}body.nxp #nxHead button{height:44px;padding:0 16px}body.nxp #nxHead button span{display:none}
+body.nxp #bar{left:0!important;right:0!important;bottom:var(--tabH)!important;border-radius:0!important;border:0!important;border-top:1px solid var(--nxl)!important;background:var(--nx1)!important;box-shadow:none!important;padding:8px 12px!important}body.nxp #bar #barCov{border-radius:6px!important}
+body.nxp #bar #seek{left:0!important;right:0!important;top:-1px!important;bottom:auto!important;height:2px!important;width:100%!important}
+body.nxp #bar #seek::-webkit-slider-thumb{opacity:0!important}body.nxp #lyr:not(.full)::before{display:none!important}body.nxp #lyr:not(.full) header{background:none!important}
+body.nxp #tabs{background:var(--nx1)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid var(--nxl)!important}body.nxp #tabs button.on svg{filter:none!important;color:color-mix(in srgb,var(--glow) 55%,#fff)}
+body.nxp #phChips button{border-radius:8px!important;min-height:40px;background:var(--nx2)!important}body.nxp #phChips button.on{background:#fff!important}
+body.nxp #moreSh .sh{background:var(--nx1)!important;border-radius:16px 16px 0 0!important}body.nxp #moreSh .g button{border-radius:9px!important;background:var(--nx2)!important}
+
+/* ---- the loading screen between the two UIs ---- */
+#nxLoad{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:#040306;color:#fff;opacity:0;pointer-events:none;transition:opacity .28s;visibility:hidden}
+#nxLoad.on{opacity:1;pointer-events:auto;visibility:visible}
+#nxLoad .pl{position:relative;width:120px;height:120px}#nxLoad .pl::before{content:"";position:absolute;inset:24px;border-radius:50%;background:#000;box-shadow:0 0 0 2px color-mix(in srgb,var(--glow) 60%,#fff),0 0 44px var(--glow)}
+#nxLoad .pl i{position:absolute;inset:-14px -44px;border:2px solid color-mix(in srgb,var(--glow) 70%,#fff);border-radius:50%;transform:rotate(-18deg) scaleY(.26);opacity:.85;clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}#nxLoad .pl i+i{inset:-2px -26px;opacity:.45}
+#nxLoad.on .pl{animation:nxFloat 2.4s ease-in-out infinite}@keyframes nxFloat{50%{transform:translateY(-7px) rotate(3deg)}}
+#nxLoad b{font:600 34px/1 "Barlow Condensed",sans-serif;letter-spacing:.2em;margin-right:-.2em}#nxLoad p{margin:-14px 0 0;color:#a59db0;font:500 14px Barlow,sans-serif}
+#nxLoad .bar{width:220px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#nxLoad .bar i{display:block;height:100%;width:100%;background:#fff;transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .35s ease-out}
+`;document.head.appendChild(st);
+
+const S=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const IC={home:S('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),clock:S('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),chart:S('<path d="M5 20v-7M12 20V4M19 20v-11"/>'),tools:S('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')};
+const dockIc=id=>{const s=$('#'+id+' svg');return s?s.outerHTML:''},isOpen=id=>{const e=document.getElementById(id);return !!e&&(e.classList.contains('open')||e.classList.contains('on'))};
+const uid=()=>{const a=window.__acct&&window.__acct();return a&&a.user&&a.user.id||null},admin=()=>!!(window.abyssSeAdmin&&abyssSeAdmin.isAdmin());
+const TITLES={liked:'Liked songs',recent:'Recently played',top:'Most played',local:'Local files',sessions:'Session edits'};
+
+/* ---- moving around ---- */
+function closePages(){try{abyssLyrTab.close()}catch(e){}if(openPl)closePl();['dsc','xLib'].forEach(id=>{const e=document.getElementById(id);if(e&&e.classList.contains('on'))(e.querySelector('.dx,.x,[aria-label=Close]')||{click(){e.classList.remove('on')}}).click();e&&e.classList.remove('on')})}
+function view(v){closePages();leaveStudio();$('#q').value='';$('#cat').value='';$('#era').value='';$('#view').value=v;load(true);$('#res').scrollTop=0;paint()}
+const NAV=[['home','Home',()=>IC.home,()=>view('lib')],['bDisc','Discover',()=>dockIc('bDisc'),()=>{closePages();$('#bDisc').click()}],['bLyrS','Search lyrics',()=>dockIc('bLyrS'),()=>{if(isOpen('lyrTab'))return;closePages();$('#bLyrS').click()}],['bFriends','Friends & Jams',()=>dockIc('bFriends'),()=>$('#bFriends').click()],
+  ['h','Your music'],['liked','Liked songs',()=>ico('heart'),()=>view('liked')],['recent','Recently played',()=>IC.clock,()=>view('recent')],['top','Most played',()=>IC.chart,()=>view('top')],['sessions','Session edits',()=>ico('mic'),()=>view('sessions')],['local','Local files',()=>ico('folder'),()=>view('local')]];
+let side,head,tools;
+function build(){if(side)return;
+  side=document.createElement('nav');side.id='nxSide';side.setAttribute('aria-label','Main');
+  side.innerHTML='<div class="bd">ABYSS</div>'+NAV.map(n=>n[0]==='h'?'<h6>'+n[1]+'</h6>':'<button class="n" data-n="'+n[0]+'" title="'+n[1].replace('&','&amp;')+'">'+n[2]()+'<span>'+n[1].replace('&','&amp;')+'</span></button>').join('')+
+    '<h6>Playlists<span><button data-p="imp" title="Import a playlist" aria-label="Import a playlist">'+ico('up')+'</button><button data-p="new" title="New playlist" aria-label="New playlist">'+ico('plus')+'</button></span></h6><div class="pl"></div><div class="ft"><button class="n" data-p="tools" title="Tools" aria-haspopup="true">'+IC.tools+'<span>Tools</span></button><button class="n" data-p="set" title="Settings">'+ico('sliders')+'<span>Settings</span></button></div>';
+  B.appendChild(side);
+  side.onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n&&NAV.find(x=>x[0]===b.dataset.n);if(n){n[3]();return}
+    const p=b.dataset.p;if(p==='new')newPlaylist();else if(p==='imp')$('#plImp').click();else if(p==='set')$('#bSet').click();else if(p==='tools'){e.stopPropagation();toolMenu()}};
+  tools=document.createElement('div');tools.id='nxTools';B.appendChild(tools);
+  document.addEventListener('click',e=>{if(!e.target.closest('#nxTools'))tools.classList.remove('on')});document.addEventListener('keydown',e=>{if(e.key==='Escape')tools.classList.remove('on')});
+  head=document.createElement('div');head.id='nxHead';head.hidden=true;head.innerHTML='<div><h1></h1><small></small></div><button data-s="1" aria-label="Shuffle">'+ico('shuffle')+'<span>Shuffle</span></button><button class="go" aria-label="Play">'+ico('play')+'<span>Play</span></button>';
+  $('#res').parentNode.insertBefore(head,$('#res'));
+  head.onclick=e=>{const b=e.target.closest('button');if(!b||!list.length)return;queue=list.slice();if(b.dataset.s)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}play(0)};
+  const br=$('#bar .br');[['bLyr','Lyrics'],['bQueue','Queue']].forEach(([id,name])=>{const b=document.createElement('button');b.className='nxb';b.dataset.for=id;b.title=name;b.setAttribute('aria-label',name);b.innerHTML=dockIc(id);b.onclick=()=>$('#'+id).click();br.appendChild(b)});
+  new MutationObserver(()=>on&&paint()).observe(B,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:false})}
+function toolMenu(){if(tools.classList.contains('on')){tools.classList.remove('on');return}tools.innerHTML='';
+  document.querySelectorAll('.dock button').forEach(d=>{if(/^(bLib|bLyr|bLyrS|bPls|bDisc|bFriends|bQueue|bSet)$/.test(d.id)||getComputedStyle(d).display==='none')return;const name=String(d.dataset.tip||d.title||'');if(!name)return;
+    const b=document.createElement('button');b.className=d.classList.contains('on')?'on':'';b.innerHTML=(d.querySelector('svg')||{outerHTML:''}).outerHTML+'<span></span>';b.querySelector('span').textContent=name;b.onclick=()=>{tools.classList.remove('on');d.click()};tools.appendChild(b)});
+  tools.classList.add('on')}
+/* the class observer sees every row and animation, so paint at most once a frame and only write what changed */
+let pq=0,homeAt=0;function paint(){if(pq||!side)return;pq=requestAnimationFrame(()=>{pq=0;
+  /* starting a song redraws the first shelves and drops the rest of Home, so put it back (at most every 3 s) */
+  if($('#mShelves')&&!document.querySelector('.hmHello')&&$('#view').value==='lib'&&!$('#q').value.trim()&&Date.now()-homeAt>3000){homeAt=Date.now();renderList()}
+  const v=$('#view').value,page=isOpen('dsc')?'bDisc':isOpen('lyrTab')?'bLyrS':openPl?'':v==='lib'?'home':v;
+  side.querySelectorAll('[data-n]').forEach(b=>{const o=b.dataset.n===page||(b.dataset.n==='bFriends'&&$('#frPanel').classList.contains('open'));if(b.classList.contains('on')!==o)b.classList.toggle('on',o)});
+  side.querySelectorAll('.pl .n').forEach(b=>{const o=!!openPl&&openPl.id===b.dataset.id;if(b.classList.contains('on')!==o)b.classList.toggle('on',o)});
+  document.querySelectorAll('.nxb').forEach(b=>{const o=$('#'+b.dataset.for).classList.contains('on');if(b.classList.contains('on')!==o)b.classList.toggle('on',o)})})}
+function paintHead(){if(!head)return;const v=$('#view').value,q=$('#q').value.trim(),sel=id=>{const s=$(id);return s.value?s.selectedOptions[0].textContent:''},t=q?'Results for "'+q+'"':v!=='lib'?(TITLES[v]||($('#view').selectedOptions[0]||{}).textContent||''):[sel('#cat'),sel('#era')].filter(Boolean).join(', ');
+  head.hidden=!t;head.querySelectorAll('button').forEach(b=>b.hidden=!list.length);head.querySelector('h1').textContent=t;head.querySelector('small').textContent=list.length?list.length+(hasMore?'+':'')+(list.length===1?' song':' songs'):''}
+function paintPls(){if(!side)return;const box=side.querySelector('.pl');box.innerHTML='';const all=[...pls,...(window.vPls?vPls.all():[])];
+  if(!all.length){box.innerHTML='<p>No playlists yet. Press + to make one.</p>';return}
+  all.forEach(p=>{const b=document.createElement('button');b.className='n';b.dataset.id=p.id;b.title=p.name;b.innerHTML='<img alt="" referrerpolicy="no-referrer"><span></span><small></small>';b.querySelector('span').textContent=p.name;b.querySelector('small').textContent=p.songs.length;
+    const im=b.querySelector('img'),t=p.songs[0]&&api.toTrack(p.songs[0]);im.onerror=()=>{im.onerror=null;im.src=ERA_DEFAULT};im.src=t?coverOf(t)||eraCover(t):ERA_DEFAULT;
+    b.onclick=e=>{e.stopPropagation();if(openPl&&openPl.id===p.id)return closePl();closePages();showPl(p)};if(!p.virtual)dropTarget(b,t=>addToPl(p,t));box.appendChild(b)});paint()}
+{const _r=renderList;renderList=function(){_r.apply(this,arguments);if(on)try{paintHead()}catch(e){}}}
+{const _p=paintChips;paintChips=function(){_p.apply(this,arguments);if(on)try{paintPls()}catch(e){}}}
+/* lyrics and the queue share the right column, and a playlist page stays open behind them */
+{const keep=f=>function(){const p=on&&!B.classList.contains('ph')&&openPl;const r=f.apply(this,arguments);if(p&&!openPl)showPl(p);return r};
+  const clear=()=>{if(!on)return;try{window.abyssFull&&abyssFull.close()}catch(e){}if($('#frPanel').classList.contains('open'))$('#bFriends').click()};
+  const tl=toggleLyr,tq=toggleQ;toggleLyr=keep(function(){clear();if(on&&!isOpen('lyr')&&isOpen('qWin'))toggleQ(false);return tl.apply(this,arguments)});toggleQ=keep(function(o){if(o!==false)clear();return tq.apply(this,arguments)});$('#bLyr').onclick=()=>toggleLyr();$('#lyrX').onclick=()=>toggleLyr();$('#bQueue').onclick=()=>toggleQ()}
+/* the song menu grows after it is placed, so move it back inside the window */
+{const _o=openCtx;openCtx=function(){const r=_o.apply(this,arguments),c=$('#ctx'),h=c.offsetHeight;if(c.offsetTop+h>innerHeight-8)c.style.top=Math.max(8,innerHeight-h-8)+'px';return r}}
+/* phone: the Library tab starts without the last search, and the Home tab always lands on the shelves */
+document.addEventListener('click',e=>{if(on&&B.classList.contains('ph')&&e.target.closest('#tabs [data-t=lib]'))$('#q').value=''},true);
+document.addEventListener('click',e=>{if(on&&B.classList.contains('ph')&&e.target.closest('#tabs [data-t=home]')&&($('#view').value!=='lib'||$('#q').value||$('#cat').value||$('#era').value))setTimeout(()=>view('lib'),0)});
+
+/* ---- on, off, and who may ---- */
+let on=false,busy=false;const KEY='newUi';
+function apply(v){on=v;if(v)build();const ph=B.classList.contains('ph');B.classList.toggle('nx',v);B.classList.toggle('nxd',v&&!ph);B.classList.toggle('nxp',v&&ph);
+  if(tools)tools.classList.remove('on');if(v){closePages();$('#panel').classList.remove('open');$('#bLib').classList.remove('on');paintPls();paintHead();paint()}
+  try{if(list.length)renderList()}catch(e){}dispatchEvent(new Event('resize'))}
+const L=document.createElement('div');L.id='nxLoad';L.setAttribute('role','status');L.innerHTML='<div class="pl"><i></i><i></i></div><b>ABYSS</b><p></p><div class="bar"><i></i></div>';B.appendChild(L);
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+async function swap(v){if(busy||v===on)return;busy=true;const p=x=>L.style.setProperty('--p',x);p(0);L.querySelector('p').textContent=v?'Loading the new UI':'Loading the classic UI';
+  L.classList.add('on');try{await nap(320);p(.35);apply(v);await nap(350);p(.7);await Promise.race([Promise.all([...document.querySelectorAll('#res img')].slice(0,12).map(i=>i.complete?0:new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true})}))),nap(1800)]);p(1);await nap(420)}
+  finally{L.classList.remove('on');busy=false}}
+const want=()=>{const u=uid();return !!u&&store.get(KEY,null)===u};
+/* the switch only exists for admins */
+const sec=document.createElement('div');sec.className='sec';sec.id='nxSec';sec.innerHTML='<h4>New UI</h4><label class="tg"><span><b>Use the new UI</b><small>Only admins can see and change this. It only changes your own Abyss.</small></span><input type="checkbox" id="sNx"><i></i></label>';
+function row(){const box=$('#dSet .sec');if(!admin()){sec.remove();return}if(!sec.isConnected&&box){const h=box.querySelector('h4,h5,h3,.st');if(h&&h.tagName!=='H4'){const n=document.createElement(h.tagName);n.className=h.className;n.textContent='New UI';sec.querySelector('h4')&&sec.querySelector('h4').replaceWith(n)}box.parentNode.insertBefore(sec,box)}sec.querySelector('#sNx').checked=on}
+sec.querySelector('#sNx').onchange=async e=>{const v=e.target.checked;if(!admin()){e.target.checked=on;row();return}store.set(KEY,v?uid():null);$('#dSet').close();await swap(v)};
+$('#bSet').addEventListener('click',row);
+/* the server just answered who is an admin */
+addEventListener('abyss-admin',()=>{row();if(!admin()&&on){store.set(KEY,null);swap(false)}else if(admin()&&want()&&!on)swap(true)});
+setInterval(()=>{if(on&&!uid())swap(false)},2000);
+window.abyssNewUi={swap:v=>admin()?swap(!!v):Promise.resolve(),isOn:()=>on};
+if(want())apply(true);
 })();
 </script>
 </body>
