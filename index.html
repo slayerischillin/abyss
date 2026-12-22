@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="208">
+<meta name="abyss-version" content="209">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1703,10 +1703,12 @@ sfetch.web=(u,o)=>{{if(!_cleanFetch){try{const f=document.createElement('iframe'
   const uu=u instanceof URL?u.href:u;let p;try{p=_cleanFetch(uu,o)}catch(e){p=Promise.reject(e)}
   return p.catch(async e=>{if(/call stack/i.test(e&&e.message||'')||e instanceof RangeError){const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;if(H&&H.request&&typeof uu==='string'&&/^https?:/.test(uu)){const m=((o&&o.method)||'GET').toUpperCase(),hd=Object.assign({},o&&o.headers||{});let data=o&&o.body;if(typeof data==='string'){try{data=JSON.parse(data)}catch(x){}}const nr=await H.request({url:uu,method:m,headers:hd,data}),st=nr.status||200,nul=st===204||st===205||st===304;return new Response(nul?null:(typeof nr.data==='string'?nr.data:JSON.stringify(nr.data??'')),{status:st,headers:nr.headers||{}})}return _origFetch(uu,o)}throw e})}};
 window.fetch=sfetch;
-/* blocked songs used to count as a broken phone player and switch it off for good: give it another chance once */
-if(!localStorage.getItem('detourFix')){try{localStorage.removeItem('nativeBad2');localStorage.setItem('detourFix','1')}catch(e){}}
+/* songs without an address used to count as a broken phone player and switch it off for good: give it another chance once */
+if(!localStorage.getItem('playerFix')){try{localStorage.removeItem('nativeBad2');localStorage.removeItem('detourFix');localStorage.setItem('playerFix','1')}catch(e){}}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let cfg=Object.assign({base:'https://juicewrldapi.com/juicewrld',token:'',skey:'',names:'orig',auto:true},store.get('cfg',{}));
+/* settings from an account don't carry the song site's address, so always read them on top of the defaults */
+const API_BASE='https://juicewrldapi.com/juicewrld',readCfg=()=>{const c=Object.assign({token:'',skey:'',names:'orig',auto:true},store.get('cfg',{}));if(!/^https?:\/\//.test(c.base))c.base=API_BASE;return c};
+let cfg=readCfg();
 if(cfg.v!==2){cfg.names='orig';cfg.v=2}
 if(!cfg.mode)cfg.mode=cfg.auto===false?'off':(store.get('covers',null)?'era':'community');
 let covers=store.get('covers',{});
@@ -2697,7 +2699,7 @@ function liveApply(keys){try{keys.forEach(k=>{const v=store.get(k,undefined);if(
     if(k==='pls'){const id=openPl&&openPl.id;pls=v;openPl=id?pls.find(p=>p.id===id)||(String(id).startsWith('v:')&&window.vPls?vPls.get(id):null)||null:null;if(!openPl)$('#plWin').classList.remove('open')}
     else if(k==='likes')likes=v;else if(k==='hist')hist=v;else if(k==='plays')plays=v;else if(k==='covers')covers=v;else if(k==='nm')nm=v;
     else if(k==='lyroff')lyrOffs=v;else if(k==='myPicks'){Object.keys(myPicks).forEach(x=>delete myPicks[x]);Object.assign(myPicks,v)}
-    else if(k==='cfg')cfg=store.get('cfg',cfg);else if(k==='cloudSongs')setTimeout(()=>cloud.run(),300)});
+    else if(k==='cfg')cfg=readCfg();else if(k==='cloudSongs')setTimeout(()=>cloud.run(),300)});
   try{plOptions()}catch{}try{paintChips()}catch{}try{renderPl()}catch{}try{renderList()}catch{}try{if(cur()){window.__noFlip=true;window.paint('cover');$('#like').classList.toggle('on',!!likes[cur().id])}}catch{}
   }catch(e){}}
 async function sync(soft){if(!acct||!supaOn()||busy)return;busy=true;st('Syncing...');
