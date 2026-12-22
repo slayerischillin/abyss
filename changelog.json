@@ -1,6 +1,18 @@
 {
  "versions": [
   {
+   "version": 206,
+   "title": "Patch Note #68",
+   "date": "Dec 22, 2026",
+   "changes": [
+    "New Freestyles section: 56 recordings from the archive, with their own button (Shift+F)",
+    "Versions of the same freestyle share one card, so you can switch between them",
+    "Filter by length, live and radio, features, remasters or instrumentals, or search and sort",
+    "Drop in starts a random long session at a random moment",
+    "Long sessions remember where you stopped"
+   ]
+  },
+  {
    "version": 205,
    "title": "Patch Note #67",
    "date": "Dec 21, 2026",
