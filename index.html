@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="201">
+<meta name="abyss-version" content="202">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -1752,7 +1752,12 @@ const api={
     if(search)u.searchParams.set('search',search);if(category)u.searchParams.set('category',category);
     u.searchParams.set('page',pg);u.searchParams.set('page_size',50);
     const r=await fetch(u,{headers:api.headers()});if(!r.ok)throw new Error('HTTP '+r.status);
-    const d=await r.json();if(category==='unsurfaced'){/* nearly all of these have no audio, so read the whole category at once instead of showing empty pages */
+    const d=await r.json();
+    /* the song server matches letter for letter: "whole wide world" has to find "Whole-Wide World" too */
+    if(+pg===1&&search&&!(d.results||[]).length){const w=search.trim().split(/[\s-]+/),alt=w.length>1&&w.length<7?[w.join(' '),...w.slice(1).map((_,i)=>w.slice(0,i+1).join(' ')+'-'+w.slice(i+1).join(' ')),w.join('-')].filter((x,i,l)=>x!==search.trim()&&l.indexOf(x)===i):[];
+      const got=await Promise.all(alt.map(x=>{const v=new URL(u);v.searchParams.set('search',x);return fetch(v,{headers:api.headers()}).then(z=>z.ok?z.json():{}).catch(()=>({}))}));const seen=new Set();
+      d.results=got.flatMap(z=>z.results||[]).filter(x=>!seen.has(x.id)&&seen.add(x.id));d.next=null}
+    if(category==='unsurfaced'){/* nearly all of these have no audio, so read the whole category at once instead of showing empty pages */
       const n=Math.ceil((d.count||0)/50),rest=await Promise.all(Array.from({length:Math.max(0,n-pg)},(_,i)=>{u.searchParams.set('page',pg+i+1);return fetch(u,{headers:api.headers()}).then(z=>{if(!z.ok)throw new Error('HTTP '+z.status);return z.json()})}));
       rest.forEach(z=>d.results.push(...(z.results||[])));d.next=null}
     const all=(d.results||[]).map(x=>{if(!x.path)x.path=x.file_path||x.audio_path||x.filepath||x.file||api.pickAudio(x)||null;return x});const whole=await remasters.fill(all,search);const items=all.filter(x=>x.path||x.yt).map(api.toTrack);return{items,partial:!whole,more:!!d.next,skipped:all.length-items.length,skippedRaw:all.filter(x=>!x.path&&!x.yt)}},
@@ -1776,11 +1781,13 @@ const remasters=(()=>{const DIR='Remixes & Edits/Remaster';let files=null;const 
   /* not in the library: the most played fan remaster on YouTube whose title is exactly this song (admins only, like the rest of YouTube) */
   const plays=v=>{const m=/([\d.]+)\s*([KMB]?)/i.exec(v||'');return m?m[1]*({K:1e3,M:1e6,B:1e9}[m[2].toUpperCase()]||1):0},isAi=n=>/\bai\b/i.test(n)&&!/\bnon[\s-]*ai\b/i.test(n);
   const pick=(items,ks)=>items.filter(v=>/juice\s*wrld/i.test(v.title)&&/remaster/i.test(v.title)&&(v.title.replace(/juice\s*wrld(['’]s)?/ig,' ').replace(/[\(\[][^)\]]*[)\]]/g,m=>'').split(/[\/|:–—]|\s-\s/).concat((v.title.match(/[\(\[][^)\]]*/g)||[]).flatMap(m=>m.slice(1).split('/')))).some(t=>ks.includes(key(t.replace(/\b(cdq|hq|remaster(ed)?)\b/ig,' '))))).sort((a,b)=>isAi(a.title)-isAi(b.title)||plays(b.views)-plays(a.views))[0];
-  const yt=new Map(),tube=x=>{if(!yt.has(x.id))yt.set(x.id,Promise.all([x.name,...(x.track_titles||[])].filter((n,i,a)=>a.indexOf(n)===i).slice(0,2).map(n=>window.abyssYtFind('juice wrld '+n+' remaster','mv'))).then(l=>{if(!l.some(i=>i&&i.length)){missed++;yt.delete(x.id)}return l.flatMap(i=>i||[])}).catch(()=>{yt.delete(x.id)}));return yt.get(x.id)};
+  /* "Song (v1)": the original stays unleaked even when later versions are out, so its remaster has to say OG or v1 */
+  const isOg=x=>/^[^()\[\]]+\(v1\)\s*$/i.test(x.name),ogOnly=l=>(l||[]).filter(v=>/\b(og|v1)\b/i.test(v.title));
+  const yt=new Map(),tube=x=>{if(!yt.has(x.id))yt.set(x.id,Promise.all([x.name,...(x.track_titles||[])].filter((n,i,a)=>a.indexOf(n)===i).slice(0,2).map(n=>window.abyssYtFind('juice wrld '+(isOg(x)?n.replace(/\(v1\)/i,'OG'):n)+' remaster','mv'))).then(l=>{if(!l.some(i=>i&&i.length)){missed++;yt.delete(x.id)}return l.flatMap(i=>i||[])}).catch(()=>{yt.delete(x.id)}));return yt.get(x.id)};
   async function fromTube(all,q){const k=main(q);if(k.length<3||!window.abyssYtFind||!(window.abyssSeAdmin&&abyssSeAdmin.isAdmin()))return;
-    const hit=all.filter(x=>!x.path&&x.category==='unsurfaced'&&!/^untitled/i.test(x.name)&&names(x).some(n=>n===k||k.length>4&&n.startsWith(k))).slice(0,2);
-    await Promise.all(hit.map(async x=>{try{const me=main(x.name),all=[x.name,...(x.track_titles||[])],[free]=await Promise.all([Promise.all(names(x).map(k=>isLeaked(all.find(n=>main(n)===k),k).then(l=>!l&&k,e=>{if(k===me||k===main(q))throw e}))),tube(x)]);
-      const own=free.filter(Boolean);if(!own.includes(me)||!own.some(n=>n===k||k.length>4&&n.startsWith(k)))return;const v=pick(await tube(x)||[],own);const as=k===me||k===main(x.name).slice(0,k.length)?'':all.find(n=>main(n).startsWith(k));if(v)Object.assign(x,{name:x.name+(as?' ('+as+')':''),yt:v.id,art:v.art||'',length:v.length||x.length,artist:'Juice WRLD',album:x.era&&(x.era.description||x.era.name)||'',remaster:true})}catch(e){missed++}}))}
+    const hit=all.filter(x=>!x.path&&x.category==='unsurfaced'&&!/^untitled/i.test(x.name)&&names(x).some(n=>n===k||k.length>4&&n.startsWith(k))).sort((a,b)=>isOg(b)-isOg(a)).slice(0,2);
+    await Promise.all(hit.map(async x=>{try{const me=main(x.name),all=[x.name,...(x.track_titles||[])],og=isOg(x),[free]=await Promise.all([og?[me]:Promise.all(names(x).map(k=>isLeaked(all.find(n=>main(n)===k),k).then(l=>!l&&k,e=>{if(k===me||k===main(q))throw e}))),tube(x)]);
+      const own=free.filter(Boolean);if(!own.includes(me)||!(og?names(x):own).some(n=>n===k||k.length>4&&n.startsWith(k)))return;const l=await tube(x)||[],v=pick(og?ogOnly(l):l,own);const as=k===me||k===main(x.name).slice(0,k.length)?'':all.find(n=>main(n).startsWith(k));if(v)Object.assign(x,{name:(og?x.name.replace(/\(v1\)/i,'(OG)'):x.name)+(as?' ('+as+')':''),yt:v.id,art:v.art||'',length:v.length||x.length,artist:'Juice WRLD',album:x.era&&(x.era.description||x.era.name)||'',remaster:true})}catch(e){missed++}}))}
   /* the song server is patchy: after 6 s the search shows without the rest, and is not remembered, so searching again picks it up */
   const fill=(all,q)=>{const m=missed;return Promise.race([fromLibrary(all).then(()=>q&&fromTube(all,q)).then(()=>m===missed),new Promise(r=>setTimeout(r,6000,false))])};
   async function fromLibrary(all){const want=all.filter(x=>!x.path&&x.category==='unsurfaced'&&!/^untitled/i.test(x.name));if(!want.length)return;
@@ -5370,7 +5377,7 @@ const strip=x=>String(x||'').replace(new RegExp(VRE.source,'gi'),'').replace(/\s
 window.abyssVerOf=t=>verOf([t&&t.raw&&t.raw.name,t&&t.path].join(' '));
 const KEEP=/^bandit$/i;const _title=titleOf;titleOf=function(t){const o=_title.apply(this,arguments),base=strip(o);return KEEP.test(base)&&verOf(o)?base+' (v'+verOf(o)+')':KEEP.test(base)&&t&&t.raw&&verOf(t.raw.name)?base+' (v'+verOf(t.raw.name)+')':base};
 const hasFeat=x=>/\b(feat|ft)\.?\s|\(with\s/i.test(String(x||''));
-const keyOf=t=>{const n=String(t.raw&&t.raw.name||_title(t));return strip(n).toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft)\.?\s.*$/,'').replace(/[^a-z0-9']+/g,' ').trim()+'|'+(hasFeat(n)?1:0)};
+const keyOf=t=>{const n=String(t.raw&&t.raw.name||_title(t));return strip(n).toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(feat|ft)\.?\s.*$/,'').replace(/[^a-z0-9']+/g,' ').trim()+'|'+(hasFeat(n)?1:0)+(t.raw&&t.raw.remaster?'|rm':'')};
 const rank=t=>verOf(String(t.raw&&t.raw.name||'')+' '+(t.path||''))||1;
 const _songs=api.songs;let best={};
 api.songs=async function(search,category,pg,era,opt){const r=await _songs.apply(this,arguments);if(opt&&opt.all)return r;
