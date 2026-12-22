@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="203">
+<meta name="abyss-version" content="204">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -5531,7 +5531,7 @@ async function ytmDirect(term,videos){const items=[],seen=new Set();let cont=nul
       body:JSON.stringify(cont?{context:YC}:{context:YC,query:term,params:videos?'EgWKAQIQAWoMEA4QChADEAQQCRAF':'EgWKAQIIAWoMEA4QChADEAQQCRAF'})});
     if(!r.ok)break;const out=[],conts=[];ywalk(await r.json(),out,conts,videos);out.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);items.push(x)}});cont=conts[0];if(!cont)break}
   items.ytm=true;return items}
-const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason','lookatme']);
+const X_RE=/x{3}tenta(cion|mid)|\bxxx\b/i,X_SONGS=new Set(['badvibesforever','exbitch','aghettochristmascarol','freddyvsjason','lookatme','infinity888']);
 /* banned artists, unless the song is with one of the GOOD artists. Add names to either list to change it. */
 const BANNED=[/jelly\s*roll/i,/tyler,?\s*the\s*creator/i,/malcolm\s*todd/i,/lil\s*peep/i,/kats\s*eye/i,/\bbts\b/i,/\bche\b/i];
 const GOOD=/juice\s*wrld|lil\s*uzi|kodak\s*black/i;
@@ -5546,7 +5546,7 @@ const xBanned=x=>{const t=String(x.title||x.name||''),c=String(x.channel||x.arti
   return X_RE.test(t+' '+c)&&!xPick(t)&&!xCollab(t,c)};
 /* XXXTENTAMID with anyone else (featuring or featured) is allowed; only his solo songs stay banned.
    The uploader of a YouTube video isn't counted as an artist unless it's him. */
-const xCollab=(t,c)=>{const pre=t.includes(' - ')?t.split(' - ')[0]:'',feat=(t.match(/[(\[]\s*(feat|ft|with)\b\.?[^)\]]*/gi)||[]).join(','),main=(X_RE.test(c)?c:'')+','+(X_RE.test(pre)?pre:'');
+const xCollab=(t,c)=>{const pre=t.includes(' - ')?t.split(' - ')[0]:'',feat=(t.match(/(?:[(\[]\s*(?:feat|ft|with)|\s(?:feat|ft))\b\.?[^)\]]*/gi)||[]).join(','),main=(X_RE.test(c)?c:'')+','+(X_RE.test(pre)?pre:'');
   if(!X_RE.test(main))return true;/* he's only in the (feat. ...) part */
   return(main+','+feat).split(/,|&|\+|\/|\sx\s|\sand\s|\bfeat\b\.?|\bft\b\.?|\bwith\b|[()\[\]]/i).map(n=>n.trim()).some(n=>n&&!X_RE.test(n)&&!/^(prod|official|music|video|audio|lyrics?|visuali[sz]er|remix|hq|hd)\b/i.test(n))};
 const xPick=t=>{const k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const n of X_SONGS)if(k.includes(n))return true;return false};
@@ -5583,7 +5583,7 @@ const _ld=load;load=async function(reset){const r=await _ld.apply(this,arguments
     const put=(k,a)=>{if(extQ!==q)return;got[k]=a||[];paintYt()};
     extFind('sp',q).then(a=>put('sp',a));extFind('sc',q).then(a=>put('sc',a));
     /* YouTube Music is admins-only for now */const yA=window.abyssSeAdmin&&abyssSeAdmin.isAdmin();Promise.all([yA?ytFind(q):[],yA&&/x{3}|freddy|ghetto|bad\s*vibes|ex\s*b/i.test(q)?ytFind(q,'mv').catch(()=>[]):[]]).then(([items,vids])=>{const a=items&&items.ytm?items:(items||[]).filter(x=>/\s-\sTopic$/.test(x.channel||'')).map(x=>Object.assign({},x,{channel:x.channel.replace(/\s-\sTopic$/,'')}));
-      put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!/look\s*at\s*me/i.test(x.title)/* the song search has the official one; videos are only fan edits */&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
+      put('yt',a.concat((vids||[]).filter(x=>window.abyssXPick(x.title||'')&&!/look\s*at\s*me|infinity/i.test(x.title)/* the song search has the official ones; videos are only fan edits */&&!a.some(y=>y.id===x.id))))})},600)}else paintYt();return r};
 })();
 
 /* ================= v178: YouTube Music songs play in the main player =================
