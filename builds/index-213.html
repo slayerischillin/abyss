@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="212">
+<meta name="abyss-version" content="213">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -3447,7 +3447,7 @@ addEventListener('resize',close);addEventListener('scroll',e=>{if(openMenu&&!ope
 /* ================= v82: lyrics motion ================= */
 (()=>{const L=$('#lyr'),B=$('#lyrBody');let scrollAnim=0,lastOn=-9,wordT=0;
 /* silky spring scroll to the current line */
-window.lyrScroll=el=>{if(!el)return;const target=Math.max(0,el.offsetTop-B.clientHeight*(document.body.classList.contains('nx')?.5:.42)+el.offsetHeight/2),start=B.scrollTop,dist=target-start;if(Math.abs(dist)<2)return;
+window.lyrScroll=el=>{if(!el)return;const target=Math.max(0,el.offsetTop-B.clientHeight*.42+el.offsetHeight/2),start=B.scrollTop,dist=target-start;if(Math.abs(dist)<2)return;
   cancelAnimationFrame(scrollAnim);const t0=performance.now(),D=Math.min(900,420+Math.abs(dist)*.6);const ease=x=>1-Math.pow(1-x,4);
   const f=n=>{const p=Math.min(1,(n-t0)/D);B.scrollTop=start+dist*ease(p);if(p<1)scrollAnim=requestAnimationFrame(f)};scrollAnim=requestAnimationFrame(f)};
 /* depth: lines fade and soften the further they are from the current one; words light up in time */
@@ -3767,19 +3767,15 @@ const N=LITE?700:1800,P=[],BH_LANE=Array.from({length:60},()=>Math.random());
 const ZONES=[[1.12,1.34,1],[1.42,1.68,.8],[1.78,2.02,.58],[2.12,2.42,.36]];
 for(let i=0;i<N;i++){const zi=Math.random()<.4?0:Math.random()<.55?1:Math.random()<.6?2:3,z=ZONES[zi];const r=z[0]+(z[1]-z[0])*(.5+(Math.random()-.5)*Math.random()*1.9);
   P.push({a:Math.random()*6.283,r,y:(Math.random()-.5)*.05*r,s:Math.pow(1.2/r,1.5)*(.55+Math.random()*.25),z:Math.random(),tw:Math.random()*6.28,hs:(Math.random()-.5)*30,pi:zi===0?0:Math.random()<.6?zi%3:Math.floor(Math.random()*3),big:Math.random()<.025})}
-function size(){const w=wrap.offsetWidth;D=w>300?1:Math.min(2,devicePixelRatio||1);W=w*3.6;H=w*2.3;for(const c of [back,front]){c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}}
+function size(){D=Math.min(2,devicePixelRatio||1);const w=wrap.offsetWidth;W=w*3.6;H=w*2.3;for(const c of [back,front]){c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}}
 size();addEventListener('resize',size);new ResizeObserver(size).observe(wrap);
 function place(){const l=(wrap.offsetLeft+wrap.offsetWidth/2)+'px',t=(wrap.offsetTop+wrap.offsetHeight/2)+'px';for(const c of [back,front]){if(c.style.left!==l)c.style.left=l;if(c.style.top!==t)c.style.top=t}}
-/* full screen lyrics in the new UI: the hole looks like the opening screen, and its edge fills up as the song plays */
-const stage=()=>document.body.classList.contains('nxd')&&lyrEl.classList.contains('full');
-function dust(x,R,h,L,isFront,t){const S=stage();const cx=W/2,cy=H/2,tilt=-.2,flat=.22;x.save();x.translate(cx,cy);x.rotate(tilt);x.globalCompositeOperation='lighter';
-  if(S){x.save();x.scale(1,flat);const g=x.createRadialGradient(0,0,R*1.12,0,0,R*2.6),c=i=>{const q=bhPal[i%bhPal.length];return Math.round(q.h)+','+Math.round(q.s)+'%,'+Math.round(Math.min(62,q.l))+'%,'};g.addColorStop(0,'hsla('+c(0)+'0)');g.addColorStop(.12,'hsla('+c(0)+(.42+L*.2)+')');g.addColorStop(.45,'hsla('+c(1)+(.22+L*.12)+')');g.addColorStop(1,'hsla('+c(2)+'0)');
-    x.beginPath();x.arc(0,0,R*2.6,isFront?0:Math.PI,isFront?Math.PI:2*Math.PI);x.arc(0,0,R*1.12,isFront?Math.PI:2*Math.PI,isFront?0:Math.PI,true);x.fillStyle=g;x.fill();x.restore()}
+function dust(x,R,h,L,isFront,t){const cx=W/2,cy=H/2,tilt=-.2,flat=.22;x.save();x.translate(cx,cy);x.rotate(tilt);x.globalCompositeOperation='lighter';
   /* glowing gas under the dust */
   x.save();x.scale(1,flat);const g=x.createRadialGradient(0,0,R*1.12,0,0,R*2.8);g.addColorStop(0,'hsla('+h+',90%,70%,'+(.22+L*.25)+')');g.addColorStop(.35,'hsla('+(h+15)+',85%,55%,'+(.12+L*.12)+')');g.addColorStop(1,'hsla('+h+',80%,50%,0)');
   x.beginPath();x.arc(0,0,R*2.8,isFront?0:Math.PI,isFront?Math.PI:2*Math.PI);x.arc(0,0,R*1.12,isFront?Math.PI:2*Math.PI,isFront?0:Math.PI,true);x.fillStyle=g;x.fill();x.restore();
   /* the ring itself: a glowing band of gas with lanes and gaps, hottest at the inner edge, brighter on the side spinning towards you */
-  if(!S){const a0=isFront?0:Math.PI,a1=isFront?Math.PI:2*Math.PI,steps=LITE?10:18,per=LITE?5:11;let li=0;
+  {const a0=isFront?0:Math.PI,a1=isFront?Math.PI:2*Math.PI,steps=LITE?10:18,per=LITE?5:11;let li=0;
     ZONES.forEach((z,zi)=>{for(let i=0;i<per;i++,li++){const f=i/(per-1),edge=Math.sin(f*Math.PI),rr=R*(z[0]+(z[1]-z[0])*f)*(1+pulse*.03),seed=BH_LANE[li%BH_LANE.length];
       const base=z[2]*(.1+.2*seed)*(.35+.65*edge)*(.65+L*.55)*(isFront?1:.7);
       for(let k=0;k<steps;k++){const s0=a0+(a1-a0)*k/steps,s1=a0+(a1-a0)*(k+1)/steps,mid=(s0+s1)/2,dop=1+.7*(-Math.cos(mid)),wob=.75+.25*Math.sin(mid*3+spin*(1.6-zi*.3)+seed*9);
@@ -3791,7 +3787,7 @@ function dust(x,R,h,L,isFront,t){const S=stage();const cx=W/2,cy=H/2,tilt=-.2,fl
     const heat=Math.max(0,1-(p.r-1.2)/1.6),tw=.75+.25*Math.sin(t*2+p.tw);
     const al=Math.min(1,(.18+.75*heat)*dop*tw*(.55+L*.6)*(isFront?1:.7));
     const pc=bhPal[p.pi%bhPal.length],li=pc.l+heat*25+p.z*8;x.fillStyle='hsla('+Math.round(pc.h+p.hs*.3)+','+Math.round(pc.s*(1-heat*.45))+'%,'+Math.min(96,li)+'%,'+al.toFixed(3)+')';
-    const sz=(p.big?2.6:.8+p.z*1.4)*(1+L*.35)*(S?1.35:1);x.fillRect(px-sz/2,py-sz/2,sz*1.6,sz)}
+    const sz=(p.big?2.6:.8+p.z*1.4)*(1+L*.35);x.fillRect(px-sz/2,py-sz/2,sz*1.6,sz)}
   x.restore()}
 const IOS=(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios')||/iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(IOS){back.remove();front.remove();return}
@@ -3802,25 +3798,24 @@ function draw(ms){requestAnimationFrame(draw);const off=asleep()||cfg.perf||cfg.
   bhPal.forEach((c,i)=>{const t2=tg[i]||tg[0];let dh=((t2.h-c.h+540)%360)-180;c.h=(c.h+dh*Math.min(1,dt*2.5)+360)%360;c.s+=(t2.s-c.s)*Math.min(1,dt*2.5);c.l+=(t2.l-c.l)*Math.min(1,dt*2.5)});
   const C=i=>bhPal[i%bhPal.length],h=Math.round(C(0).h);
   if(typeof beatT==='number'&&beatT!==lastBeat){lastBeat=beatT;pulse=1}pulse*=Math.pow(.04,dt);spin+=dt*(.25+L*.8);
-  const full=stage(),R=wrap.offsetWidth*.66,cx=W/2,cy=H/2;for(const x of [bx,fx2]){x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H)}
+  const R=wrap.offsetWidth*.66,cx=W/2,cy=H/2;for(const x of [bx,fx2]){x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H)}
   dust(bx,R,h,L,false,t);
   /* the black hole itself: black, a little shading, a thin bright edge and a halo that swells on the beat */
   bx.save();bx.shadowColor='hsla('+h+',90%,62%,'+(.7+L*.3)+')';bx.shadowBlur=30+L*60+pulse*40;bx.beginPath();bx.arc(cx,cy,R,0,6.283);bx.fillStyle='#020204';bx.fill();bx.restore();
   const sh=bx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);sh.addColorStop(0,'rgba(40,40,60,.18)');sh.addColorStop(.7,'rgba(0,0,0,0)');bx.fillStyle=sh;bx.beginPath();bx.arc(cx,cy,R,0,6.283);bx.fill();
-  const rim=bx.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.015);rim.addColorStop(0,'rgba(0,0,0,0)');rim.addColorStop(.75,'hsla('+h+',85%,55%,'+(full?.12:.2+L*.25)+')');rim.addColorStop(1,'hsla('+h+',95%,85%,'+(full?.3:.95)+')');
+  const rim=bx.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.015);rim.addColorStop(0,'rgba(0,0,0,0)');rim.addColorStop(.75,'hsla('+h+',85%,55%,'+(.2+L*.25)+')');rim.addColorStop(1,'hsla('+h+',95%,85%,.95)');
   bx.beginPath();bx.arc(cx,cy,R*1.015,0,6.283);bx.fillStyle=rim;bx.fill();
   /* the outline moves with the music: every part of the edge follows a slice of the sound */
   {const n=(typeof bins!=='undefined'&&bins.length)?bins.length:0,seg=LITE?90:180,pts=[];
     const raw=[];for(let i=0;i<seg;i++){const f=i/seg;let v=0;if(n){const u=.5-.5*Math.cos(f*6.283*2),k=(.08+u*.62)*(n-1),k0=Math.floor(k),fr=k-k0;v=bins[k0]*(1-fr)+bins[Math.min(n-1,k0+1)]*fr}raw.push(v)}
     const sm=raw.map((_,i)=>{let a=0,w=0;for(let j=-6;j<=6;j++){const q=Math.exp(-j*j/18);a+=raw[(i+j+seg)%seg]*q;w+=q}return a/w});
-    const rot=full?-1.5708:t*.15;for(let i=0;i<=seg;i++){const ang=(i/seg)*6.283+rot,v=Math.min(.9,sm[i%seg]);const r=R*(1.02+v*.1*(audio.paused?.3:1)+pulse*.025);pts.push([cx+Math.cos(ang)*r,cy+Math.sin(ang)*r])}
+    const rot=t*.15;for(let i=0;i<=seg;i++){const ang=(i/seg)*6.283+rot,v=Math.min(.9,sm[i%seg]);const r=R*(1.02+v*.1*(audio.paused?.3:1)+pulse*.025);pts.push([cx+Math.cos(ang)*r,cy+Math.sin(ang)*r])}
     const path=()=>{bx.beginPath();const m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];let s0=m(pts[0],pts[1]);bx.moveTo(s0[0],s0[1]);for(let i=1;i<pts.length-1;i++){const e=m(pts[i],pts[i+1]);bx.quadraticCurveTo(pts[i][0],pts[i][1],e[0],e[1])}bx.closePath()};
     bx.save();bx.globalCompositeOperation='lighter';
-    if(full){path();bx.lineWidth=1.5;bx.strokeStyle='hsla('+h+',80%,75%,.3)';bx.stroke();const k=Math.max(2,Math.round(seg*Math.min(1,audio.currentTime/(audio.duration||1)||0)));bx.beginPath();for(let i=0;i<=k;i++)i?bx.lineTo(pts[i][0],pts[i][1]):bx.moveTo(pts[i][0],pts[i][1]);bx.lineCap=bx.lineJoin='round';bx.shadowColor='hsla('+h+',100%,65%,1)';bx.shadowBlur=22+L*26+pulse*20;bx.lineWidth=3.4+pulse*1.5;bx.strokeStyle='hsl('+h+',100%,90%)';bx.stroke();bx.stroke()}else{
     path();bx.shadowColor='hsla('+h+',100%,65%,1)';bx.shadowBlur=14+L*30+pulse*25;bx.lineWidth=2.4+L*2.5+pulse*2;bx.strokeStyle='hsla('+h+',95%,75%,'+(.75+L*.25)+')';bx.stroke();
     path();bx.shadowBlur=0;bx.lineWidth=1;bx.strokeStyle='hsla('+h+',100%,94%,.95)';bx.stroke();
     /* a softer echo outline that trails behind */
-    bx.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i],dx=p[0]-cx,dy=p[1]-cy,e=1+.05+L*.05;i?bx.lineTo(cx+dx*e,cy+dy*e):bx.moveTo(cx+dx*e,cy+dy*e)}bx.closePath();bx.lineWidth=1.2;bx.strokeStyle='hsla('+(h+20)+',90%,70%,'+(.18+L*.3)+')';bx.stroke()}
+    bx.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i],dx=p[0]-cx,dy=p[1]-cy,e=1+.05+L*.05;i?bx.lineTo(cx+dx*e,cy+dy*e):bx.moveTo(cx+dx*e,cy+dy*e)}bx.closePath();bx.lineWidth=1.2;bx.strokeStyle='hsla('+(h+20)+',90%,70%,'+(.18+L*.3)+')';bx.stroke();
     bx.restore()}
   dust(fx2,R,h,L,true,t)}
 requestAnimationFrame(draw)})();
@@ -6205,21 +6200,23 @@ body.nxd #stage{background:linear-gradient(90deg,rgba(8,6,12,.4),rgba(8,6,12,.58
 body.nxd :is(#bhBack,#bhFront){-webkit-mask-image:linear-gradient(90deg,transparent 21%,#000 37%,#000 63%,transparent 79%);mask-image:linear-gradient(90deg,transparent 21%,#000 37%,#000 63%,transparent 79%)}
 body.nxd #coverWrap{width:min(172px,21vh)!important}body.nxd #card h2{margin-top:clamp(40px,7vh,56px)!important}body.nxd #card p{color:var(--nxm)!important}
 body.nxd #card .arrows{gap:2px!important}body.nxd #card .arrows button{background:none!important;border-color:transparent!important;color:var(--nxm)!important}body.nxd #card .arrows button:hover{background:rgba(255,255,255,.12)!important;color:#fff!important}
-/* ---- lyrics: they live in the scene. In the column they stream out from under the planet; full screen puts them inside the black hole. ---- */
-body.nx #lyr#lyr>.lbg{display:none!important}
-body.nx #lyr header>b{visibility:hidden}
-body.nx #lyr#lyr header button{background:none!important;border:0!important;box-shadow:none!important;border-radius:9px;color:var(--nxt)!important;opacity:.75}body.nx #lyr#lyr header button:hover{background:rgba(255,255,255,.13)!important;opacity:1}
-body.nx #lyr#lyr #lyrBody{text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 74%,transparent)}
-body.nx #lyr#lyr #lyrBody p{font:600 var(--lfs,30px)/1.14 "Barlow Condensed",sans-serif!important;letter-spacing:.005em!important;margin:0 0 var(--lgap,20px)!important;color:#fff!important;background:none!important;filter:none!important;text-shadow:none!important;opacity:.42!important;text-wrap:balance;transition:opacity .4s ease!important}
-body.nx #lyr#lyr #lyrBody p.past{opacity:.24!important}body.nx #lyr#lyr #lyrBody p.near:not(.past){opacity:.58!important}body.nx #lyr#lyr #lyrBody p:hover{opacity:.85!important}
-body.nx #lyr#lyr #lyrBody p.on{opacity:1!important}body.nx #lyr#lyr #lyrBody p.on::before{display:none}
+/* ---- lyrics: they live in the scene. They stream out from under the planet. Full screen is the classic one. ---- */
+body.nx #lyr#lyr:not(.full)>.lbg{display:none!important}
+body.nx #lyr:not(.full) header>b{visibility:hidden}
+body.nx #lyr#lyr:not(.full) header button{background:none!important;border:0!important;box-shadow:none!important;border-radius:9px;color:var(--nxt)!important;opacity:.75}body.nx #lyr#lyr:not(.full) header button:hover{background:rgba(255,255,255,.13)!important;opacity:1}
+body.nx #lyr#lyr:not(.full) #lyrBody{text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 74%,transparent)}
+body.nx #lyr#lyr:not(.full) #lyrBody p{font:600 var(--lfs,30px)/1.14 "Barlow Condensed",sans-serif!important;letter-spacing:.005em!important;margin:0 0 var(--lgap,20px)!important;color:#fff!important;background:none!important;filter:none!important;text-shadow:none!important;opacity:.42!important;text-wrap:balance;transition:opacity .4s ease!important}
+body.nx #lyr#lyr:not(.full) #lyrBody p.past{opacity:.24!important}body.nx #lyr#lyr:not(.full) #lyrBody p.near:not(.past){opacity:.58!important}body.nx #lyr#lyr:not(.full) #lyrBody p:hover{opacity:.85!important}
+body.nx #lyr#lyr:not(.full) #lyrBody p.on{opacity:1!important}body.nx #lyr#lyr:not(.full) #lyrBody p.on::before{display:none}
 /* every word lights up when the song reaches it: --f is where the word starts in its line, --lp is how far the line is */
-body.nx #lyr#lyr #lyrBody p .w{display:inline;color:inherit;text-shadow:none;transition:none}
-body.nx #lyr#lyr #lyrBody p.on .w{color:color-mix(in srgb,#fff clamp(0%,calc((var(--lp,0%) - var(--f))*9),100%),color-mix(in srgb,var(--glow) 62%,#8d8798))}
-body.nx #lyr#lyr #lyrBody p.gap{letter-spacing:.3em!important}body.nx #lyr#lyr #lyrBody.plain p{opacity:.9!important;font-size:calc(var(--lfs,30px)*.78)!important;margin-bottom:.35em!important}
-body.nx #lyr#lyr #lyrMsg{text-align:center;color:var(--nxt);padding:0 26px 12px}
-body.nx #lyr#lyr #lyrOff{justify-content:center;flex-wrap:wrap;opacity:.8;color:var(--nxm);padding:8px 18px 12px}body.nx #lyr#lyr #lyrOff button{background:rgba(255,255,255,.1)!important;border:0!important;box-shadow:none!important;border-radius:8px}body.nx #lyr#lyr #lyrOff button:hover{background:rgba(255,255,255,.2)!important}
-body.nx #lyrOff>span:last-of-type{margin:0!important;white-space:nowrap}
+body.nx #lyr#lyr:not(.full) #lyrBody p .w{display:inline;color:inherit;text-shadow:none;transition:none}
+body.nx #lyr#lyr:not(.full) #lyrBody p.on .w{color:color-mix(in srgb,#fff clamp(0%,calc((var(--lp,0%) - var(--f))*9),100%),color-mix(in srgb,var(--glow) 62%,#8d8798))}
+body.nx #lyr#lyr:not(.full) #lyrBody p.gap{letter-spacing:.3em!important}body.nx #lyr#lyr:not(.full) #lyrBody.plain p{opacity:.9!important;font-size:calc(var(--lfs,30px)*.78)!important;margin-bottom:.35em!important}
+body.nx #lyr#lyr:not(.full) #lyrMsg{text-align:center;color:var(--nxt);padding:0 26px 12px}
+body.nx #lyr#lyr:not(.full) #lyrOff{justify-content:center;flex-wrap:wrap;opacity:.8;color:var(--nxm);padding:8px 18px 12px}body.nx #lyr#lyr:not(.full) #lyrOff button{background:rgba(255,255,255,.1)!important;border:0!important;box-shadow:none!important;border-radius:8px}body.nx #lyr#lyr:not(.full) #lyrOff button:hover{background:rgba(255,255,255,.2)!important}
+body.nx #lyr:not(.full) #lyrOff>span:last-of-type{margin:0!important;white-space:nowrap}
+/* full screen lights words the same way, in its own greys */
+body.nx #lyr.full #lyrBody p.on .w{color:color-mix(in srgb,#fff clamp(0%,calc((var(--lp,0%) - var(--f))*9),100%),rgba(255,255,255,.38))}
 /* column (the pencil at the top already opens the editor) */
 body.nxd #lyr:not(.full) #lyrEd2{display:none}
 body.nxd #lyr#lyr:not(.full){background:none!important;border:0!important}
@@ -6232,28 +6229,9 @@ body.nxd:has(#lyr.open:not(.full)) #card{margin-top:46px!important}
 body.nxd:has(#lyr.open:not(.full)) #coverWrap{width:104px!important}body.nxd:has(#lyr.open:not(.full)) #card h2{margin-top:36px!important;font-size:24px!important;-webkit-line-clamp:1}
 @media (max-height:640px){body.nxd:has(#lyr.open:not(.full)) #stage{visibility:hidden!important}body.nxd #lyr#lyr:not(.full){background:linear-gradient(90deg,rgba(8,6,12,.4),rgba(8,6,12,.58))!important}body.nxd #lyr#lyr:not(.full) .lnow{height:0}}
 @media (max-width:980px){body.nxd #lyr#lyr:not(.full){background:rgba(14,11,19,.97)!important}body.nxd #lyr#lyr:not(.full) .lnow{display:none!important}}
-/* full screen: --hw is the cover size the hole is drawn from (the hole is 1.32 times as wide) */
-body.nx{--hw:min(calc((100vh - var(--bh,0px) - var(--tp,0px))*.68),66vw)}
-body.nx #lyr#lyr.full{display:block;top:0!important;left:0!important;right:0!important;bottom:var(--bh)!important;background:none!important;--lfs:clamp(26px,calc(var(--hw)*.088),58px);--lgap:.62em}
-body.nx #lyr.full::after,body.nx #lyr.full .lnow{display:none!important}
-body.nx #lyr.full::before{content:"";position:absolute;left:50%;top:calc(50% + var(--tp,0px)/2);width:calc(var(--hw)*1.3);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(2,2,4,.9) 66%,rgba(2,2,4,.5) 70%,transparent 71%);z-index:0}
-body.nx #lyr#lyr.full header{position:absolute!important;top:var(--tp,0px);left:0;right:0;padding:16px 20px!important;opacity:1}
-body.nx #lyr#lyr.full #lyrBody{position:absolute!important;left:50%;top:calc(50% + var(--tp,0px)/2);width:calc(var(--hw)*1.06);height:calc(var(--hw)*1.12);translate:-50% -50%;padding:calc(var(--hw)*.5) 0!important}
-body.nx #lyr#lyr.full #lyrMsg{position:absolute!important;left:50%;top:50%;width:calc(var(--hw)*.9);translate:-50% -50%;padding:0;font-size:18px}body.nx #lyr#lyr.full:has(#lyrBody.plain) #lyrMsg{top:auto;bottom:14px;width:auto;font-size:14px;translate:-50% 0;white-space:nowrap}body.nx #lyr#lyr.full:has(#lyrBody.plain) #lyrOff{right:20px;left:auto}
-body.nx #lyr#lyr.full #lyrOff{position:absolute!important;right:20px;bottom:10px;padding:0}
-body.nxd:has(#lyr.full) :is(#nxSide,#panel,#plWin,#lyrTab,#frsTab,#dsc,#xLib,#nxTools){visibility:hidden!important}
-body.nxd:has(#lyr.full) #stage{display:flex!important;left:0!important;width:100%!important;padding:var(--tp) 0 0!important;justify-content:center;background:radial-gradient(circle at 50% 50%,rgba(5,3,9,.6),rgba(3,2,6,.93) 75%)!important}
-body.nxd:has(#lyr.full) :is(#stage>:not(#card),#card>:not(#coverWrap,#bhBack,#bhFront)){display:none!important}
-body.nxd:has(#lyr.full) #card{margin:0!important;animation:nxHole 1.05s cubic-bezier(.16,1,.3,1)}@keyframes nxHole{from{scale:.12;opacity:0}30%{opacity:1}}
-body.nxd:has(#lyr.full) #coverWrap{width:var(--hw)!important;height:var(--hw)!important;opacity:0}
-/* the ring sweeps past on both sides and lets the words through in the middle */
-body.nxd:has(#lyr.full) :is(#bhBack,#bhFront){transform:translate(-50%,-50%)!important}body.nxd:has(#lyr.full) #bhBack{-webkit-mask-image:none;mask-image:none}body.nxd:has(#lyr.full) #bhFront{-webkit-mask-image:linear-gradient(90deg,#000 32%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 58%,#000 68%);mask-image:linear-gradient(90deg,#000 32%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 58%,#000 68%)}
 /* phone: the same black hole behind the words, drawn without the canvas */
-body.nxp #lyr#lyr{--lfs:32px;background:rgba(8,6,12,.35)!important}
-body.nxp #lyr#lyr.full{bottom:calc(var(--tabH) + var(--barH))!important}body.nxp #lyr#lyr.full #lyrOff{left:0;right:0}
+body.nxp #lyr#lyr:not(.full){--lfs:32px;background:rgba(8,6,12,.35)!important}
 body.nxp #lyr:not(.full)::before{content:"";display:block!important;position:absolute;inset:auto;left:50%;top:52%;width:132vw;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:#020204;border:2px solid color-mix(in srgb,var(--glow) 65%,#fff);box-shadow:0 0 70px -6px var(--glow);z-index:0}
-body.nxp #lyr#lyr{--hw:92vw}body.nxp #lyr.full::before{border:2px solid color-mix(in srgb,var(--glow) 65%,#fff);box-shadow:0 0 70px -6px var(--glow);background:#020204}
-@media (prefers-reduced-motion:reduce){body.nxd:has(#lyr.full) #card{animation:none}}
 /* ---- the loading screen between the two UIs ---- */
 #nxLoad{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;align-content:center;gap:26px;background:#040306;color:#fff;opacity:0;pointer-events:none;transition:opacity .28s;visibility:hidden}
 #nxLoad.on{opacity:1;pointer-events:auto;visibility:visible}
@@ -6332,8 +6310,8 @@ function waveLoop(ms){if(!on){wOn=false;return}requestAnimationFrame(waveLoop);i
     wx.lineTo(w,py);wx.lineTo(w,h);wx.fill()}}
 
 /* live lyrics card: the same lyrics as the panel (your own timed ones too), shown while the song plays */
-const ly=document.createElement('section');ly.id='nxLy';ly.setAttribute('aria-label','Live lyrics');ly.innerHTML='<header><span>Lyrics</span><button type="button" title="Full screen lyrics (J)" aria-label="Full screen lyrics">'+ico('full')+'</button></header><button type="button" class="b" title="Open lyrics" aria-label="Open lyrics"><div></div></button>';$('#stage').appendChild(ly);
-ly.querySelector('header button').onclick=()=>lyrFull(true);ly.querySelector('.b').onclick=()=>toggleLyr();
+const ly=document.createElement('section');ly.id='nxLy';ly.setAttribute('aria-label','Live lyrics');ly.innerHTML='<header><span>Lyrics</span><button type="button" title="Full screen lyrics (J)" aria-label="Full screen lyrics">'+ico('full')+'</button></header><button type="button" class="b" title="Full screen lyrics (J)" aria-label="Full screen lyrics"><div></div></button>';$('#stage').appendChild(ly);
+ly.querySelector('header button').onclick=()=>lyrFull(true);ly.querySelector('.b').onclick=()=>lyrFull(true);
 let lyV=null,lyId=null,lyL=[],lyI=-2,lyWait=null;const lyIn=ly.querySelector('.b div');
 function lyTick(){if(!on||document.hidden||!B.classList.contains('nxd')||getComputedStyle($('#stage')).display==='none')return;
   const t=cur(),v=t&&lyrCache[t.id];
