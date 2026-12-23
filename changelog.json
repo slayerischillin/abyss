@@ -1,6 +1,15 @@
 {
  "versions": [
   {
+   "version": 210,
+   "title": "Patch Note #72",
+   "date": "Dec 22, 2026",
+   "changes": [
+    "New opening screen: ABYSS forms around a black hole while your music loads, then you fall through it into the app",
+    "Bug Fixes"
+   ]
+  },
+  {
    "version": 209,
    "title": "Patch Note #71",
    "date": "Dec 22, 2026",
