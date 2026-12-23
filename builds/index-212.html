@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="abyss-version" content="211">
+<meta name="abyss-version" content="212">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07060a">
 <title>Abyss</title>
@@ -2606,12 +2606,25 @@ if(window.abyssWin){if(abyssWin.onRpcState)abyssWin.onRpcState(paintDc);
 /* ---- opening screen: ABYSS forms around a black hole whose edge fills as things load, then you fall through it into the app ---- */
 const ldStop=(()=>{const c=$('#ldCv'),x=c.getContext('2d'),T=6.2832,ease=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),3),FONT='"Barlow Condensed",sans-serif';
   let w,h,D,S,run=true,goal=0,p=0,t0=0,last=0,out=0;
-  const fitL=()=>{D=Math.min(LITE?2:1.5,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*D;c.height=h*D;S=Math.min(w*.25,h*.4,330)};fitL();addEventListener('resize',fitL);
+  const fitL=()=>{D=Math.min(LITE?2:1.5,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*D;c.height=h*D;S=Math.min(w*.25,h*.4,330);art=null};let art=null;fitL();addEventListener('resize',fitL);
   const n=LITE?700:2400,dust=Array.from({length:n},(_,i)=>({k:i/n*92,a:Math.random()*T,r:1.2+Math.pow(Math.random(),1.5)*1.5,z:Math.random(),hs:Math.random()*70-20,at:0})),stars=Array.from({length:LITE?50:110},()=>[Math.random(),Math.random(),Math.random()]);
+  /* the lettering: a dark outlined version, and a version lit by the hole (white-hot next to it, cooling into colour further out) */
+  const layer=draw=>{const k=document.createElement('canvas');k.width=S*4*D;k.height=S*1.4*D;const y=k.getContext('2d');y.setTransform(D,0,0,D,k.width/2,k.height/2);y.textAlign='center';y.font='600 '+S+'px '+FONT;y.lineJoin='round';if(draw)draw(y);return k};
+  const letters=hue=>{const side=(y,m)=>[['A',-1.4],['B',-.84],['S',.84],['S',1.4]].forEach(([ch,at])=>y[m](ch,S*at,S*.35)),mid=(y,m)=>y[m]('Y',0,S*.35);
+    const dark=who=>layer(y=>{y.fillStyle='hsla('+hue+',55%,11%,.8)';who(y,'fillText');y.lineWidth=1.4;y.strokeStyle='hsla('+hue+',80%,80%,.5)';who(y,'strokeText')});
+    const lit=(who,r0,r1)=>layer(y=>{const g=y.createRadialGradient(0,0,r0,0,0,r1);g.addColorStop(0,'#fff');g.addColorStop(.3,'hsl('+hue+',100%,88%)');g.addColorStop(.65,'hsl('+(hue+18)+',92%,66%)');g.addColorStop(1,'hsl('+(hue+48)+',80%,42%)');y.fillStyle=g;who(y,'fillText');
+      /* a bright cut edge and dust caught in the light, both kept inside the letters */
+      y.globalCompositeOperation='source-atop';y.lineWidth=S*.03;y.strokeStyle='rgba(255,255,255,.42)';who(y,'strokeText');y.lineWidth=S*.009;y.strokeStyle='rgba(255,255,255,.95)';who(y,'strokeText');
+      for(let i=0;i<(LITE?700:2200);i++){const a=Math.random();y.fillStyle=a<.5?'rgba(255,255,255,'+a+')':'hsla('+hue+',90%,18%,'+(a-.45)*.6+')';y.fillRect((Math.random()-.5)*S*3.5,(Math.random()-.5)*S*.8,1+a*1.6,1+a*.8)}
+      y.globalCompositeOperation='destination-over';y.shadowColor='hsla('+hue+',100%,65%,.75)';y.shadowBlur=22*D;who(y,'fillText')});
+    return{hue,dark:dark(side),lit:lit(side,S*.5,S*1.75),dy:dark(mid),ly:lit(mid,0,S*.85),tmp:layer()}};
+  /* light reaching r from the middle, with a soft front */
+  const reach=(src,r)=>{const k=art.tmp,y=k.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='copy';y.drawImage(src,0,0);y.setTransform(D,0,0,D,k.width/2,k.height/2);y.globalCompositeOperation='destination-in';const g=y.createRadialGradient(0,0,Math.max(0,r-S*.45),0,0,Math.max(1,r));g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');y.fillStyle=g;y.fillRect(-S*2,-S*.7,S*4,S*1.4);return k};
+  const put=(k,z)=>x.drawImage(k,-S*2*z,-S*.7*z,S*4*z,S*1.4*z);
   /* one half of the ring: the back goes behind the letters, the front passes over them */
-  const disc=(R,t,hue,front,fade)=>{x.save();x.rotate(-.2);x.save();x.scale(1,.22);const g=x.createRadialGradient(0,0,R*1.12,0,0,R*2.7);
+  const disc=(R,t,hue,front,fade)=>{x.save();x.rotate(-.2);x.save();if(front){/* the gas only needs a front pass over the hole; outside it the back ring is already there */x.beginPath();x.arc(0,0,R,0,T);x.clip()}x.scale(1,.22);const g=x.createRadialGradient(0,0,R*1.12,0,0,R*2.7);
     const m=p/100*fade;g.addColorStop(0,'hsla('+hue+',90%,60%,0)');g.addColorStop(.12,'hsla('+hue+',90%,'+(front?48:62)+'%,'+(front?.86:.6)*m+')');g.addColorStop(.42,'hsla('+(hue+28)+',85%,46%,'+(front?.5:.35)*m+')');g.addColorStop(1,'hsla('+hue+',80%,50%,0)');
-    x.fillStyle=g;x.beginPath();x.arc(0,0,R*2.7,front?0:Math.PI,front?Math.PI:T);x.arc(0,0,R*1.12,front?Math.PI:T,front?0:Math.PI,true);x.fill();x.restore();x.globalCompositeOperation='lighter';
+    x.fillStyle=g;x.beginPath();x.arc(0,0,R*2.7,0,front?Math.PI:T);x.fill();x.restore();x.globalCompositeOperation='lighter';
     for(const d of dust){if(!d.at){if(p<d.k)continue;d.at=t}const inn=ease((t-d.at)/1.1),a=d.a+t*1.5/Math.pow(d.r,1.5)+(1-inn)*-1.6,sn=Math.sin(a);if((sn>=0)!==front)continue;
       const r=R*(d.r+(1-inn)*4.5),s=(.7+d.z*1.6)*(1+out*3),near=1-(d.r-1.2)/1.7;x.fillStyle='hsla('+(hue+d.hs)+','+(90-near*40)+'%,'+(62+near*28)+'%,'+(inn*(.25+.7*near)*(1-.45*Math.cos(a))*fade).toFixed(3)+')';x.fillRect(Math.cos(a)*r,sn*r*.22,s*1.7,s)}
     x.restore()};
@@ -2622,12 +2635,15 @@ const ldStop=(()=>{const c=$('#ldCv'),x=c.getContext('2d'),T=6.2832,ease=v=>1-Ma
     x.translate(w/2,h/2);
     for(const s of stars){const k=1-((s[2]+t*.03)%1),a=s[0]*T,d=(.25+s[1])*far*k*z;x.globalAlpha=(1-k)*k*2.4;x.fillStyle='#fff';x.fillRect(Math.cos(a)*d,Math.sin(a)*d,1.4,1.4)}x.globalAlpha=1;
     disc(R,t,hue,false,fade);
-    x.textAlign='center';x.textBaseline='alphabetic';x.font='600 '+S*z+'px '+FONT;
-    /* the letters slide out from behind the hole */
-    [['A',-1.4,.3],['B',-.84,.18],['S',.84,.18],['S',1.4,.3]].forEach(([ch,at,wait])=>{const e=ease((t-wait-.15)/1.1);x.globalAlpha=e*Math.max(0,1-out*2.2);x.fillStyle='#fff';x.fillText(ch,S*z*at*(.35+.65*e),S*z*.35)});x.globalAlpha=1;
+    if(!art||Math.abs(art.hue-hue)>6||(!art.font&&document.fonts.check('600 20px "Barlow Condensed"'))){art=letters(hue);art.font=document.fonts.check('600 20px "Barlow Condensed"')}
+    /* the letters slide out from behind the hole, light spreads through them as things load, and streaks of it get pulled back in */
+    const e=ease((t-.15)/1.2),zl=z*(.35+.65*e),gone=Math.max(0,1-out*2.2),lightR=S*(.45+p/100*1.95);
+    x.globalAlpha=e*gone;put(art.dark,zl);
+    {const l=reach(art.lit,lightR),n=LITE?8:18;x.globalCompositeOperation='lighter';for(let i=n;i>0;i--){x.globalAlpha=e*gone*.13*(1-i/(n+1))*(.75+.25*Math.sin(t*3-i*.5));put(l,zl*(1-i*(LITE?.028:.0125)))}
+      x.globalCompositeOperation='source-over';x.globalAlpha=e*gone;put(l,zl)}x.globalAlpha=1;
     x.save();x.shadowColor='hsla('+hue+',95%,62%,.9)';x.shadowBlur=(26+p*.3)*D;x.fillStyle='#000';x.beginPath();x.arc(0,0,R,0,T);x.fill();x.restore();
     if(open){x.save();x.globalCompositeOperation='destination-out';x.globalAlpha=open;x.beginPath();x.arc(0,0,R,0,T);x.fill();x.restore()}
-    x.globalAlpha=ease((t-.05)/.8)*Math.max(0,1-out*4);x.fillStyle='#fff';x.fillText('Y',0,S*z*.35);x.globalAlpha=1;
+    x.globalAlpha=ease((t-.05)/.8)*Math.max(0,1-out*4);put(art.dy,z);put(reach(art.ly,S*(p/100*1.2)),z);x.globalAlpha=1;
     x.lineCap='round';x.lineWidth=1.5;x.strokeStyle='hsla('+hue+',80%,75%,.28)';x.beginPath();x.arc(0,0,R,0,T);x.stroke();
     if(p>.4){x.save();x.shadowColor='hsla('+hue+',100%,65%,1)';x.shadowBlur=18*D;x.lineWidth=3.2+q*8;x.strokeStyle='hsl('+hue+',100%,'+(82+p*.12)+'%)';x.beginPath();x.arc(0,0,R,-T/4,-T/4+T*Math.min(1,p/99.5));x.stroke();x.restore()}
     disc(R,t,hue,true,fade)})(performance.now());
